@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../../api/client';
-import useFetch from '../../hooks/useFetch';
+import useGetZiyarat from '../../api/useGetZiyarat';
+import useGetZiyaratRoute from '../../api/useGetZiyaratRoute';
+import useSaveZiyarat from '../../api/useSaveZiyarat';
+import { getErrorMessage } from '../../utils/helpers';
 import Icon from '../Icon';
 import { Alert, Button, CardSkeleton, Skeleton } from '../ui';
 import useBusy from '../../hooks/useBusy';
@@ -45,15 +47,22 @@ export default function ZiyaratTab({ trip, setTrip, setError }) {
   const [notice, setNotice] = useState('');
   const [locating, setLocating] = useState(false);
   const { pending, run } = useBusy();
+  const saveZiyarat = useSaveZiyarat();
 
   const dayCity = days.find((item) => item.day === day)?.city;
-  const { data, loading, error: placesError } = useFetch(day ? '/ziyarat' : null, { params: { city, date: day } });
-  const routeParams = {
+  const placesQuery = useGetZiyarat(city, day, Boolean(day));
+  const routeQuery = useGetZiyaratRoute({
     city,
-    places: selected.join(','),
-    ...(from ? { fromLat: from.lat, fromLng: from.lng } : {}),
-  };
-  const { data: route, loading: routeLoading } = useFetch(selected.length ? '/ziyarat/route' : null, { params: routeParams });
+    places: selected,
+    fromLat: from?.lat,
+    fromLng: from?.lng,
+    enabled: selected.length > 0,
+  });
+  const data = placesQuery.data;
+  const route = routeQuery.data;
+  const loading = placesQuery.isPending && Boolean(day);
+  const routeLoading = routeQuery.isFetching;
+  const placesError = placesQuery.isError ? getErrorMessage(placesQuery.error) : '';
 
   useEffect(() => {
     const plan = (trip.ziyarat || []).find((item) => isoDay(item.day) === day && item.city === city);
@@ -106,11 +115,11 @@ export default function ZiyaratTab({ trip, setTrip, setError }) {
           createdAt: plan.createdAt,
         }));
       if (placeIds) plans.push({ day: planDay, city, placeIds });
-      const res = await api.put(`/trips/${trip._id}/ziyarat`, { plans });
-      setTrip(res.data);
+      const saved = await saveZiyarat.mutateAsync({ id: trip._id, plans });
+      setTrip(saved);
       setNotice('');
     } catch (err) {
-      setError(errorMessage(err));
+      setError(getErrorMessage(err));
     }
   });
 

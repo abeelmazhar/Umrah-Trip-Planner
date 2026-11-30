@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../../api/client';
+import useUpdateRitual from '../../api/useUpdateRitual';
+import { getErrorMessage } from '../../utils/helpers';
 import { Button, Spinner } from '../ui';
 
 const TALBIYAH_AR = 'لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ';
@@ -51,6 +52,7 @@ function Counter({ value, onChange, labelFor }) {
 
 export default function GuideTab({ trip, setTrip, setError }) {
   const { t } = useTranslation();
+  const updateRitual = useUpdateRitual();
   const [ritual, setRitual] = useState(trip.ritual);
   const [saving, setSaving] = useState(false);
   const [acting, setActing] = useState(false);
@@ -65,15 +67,15 @@ export default function GuideTab({ trip, setTrip, setError }) {
     pending.current += 1;
     setSaving(true);
     queue.current = queue.current.then(() =>
-      api
-        .patch(`/trips/${trip._id}/ritual`, patch)
-        .then((r) => {
-          setRitual(r.data);
-          setTrip((tr) => ({ ...tr, ritual: r.data }));
+      updateRitual
+        .mutateAsync({ id: trip._id, body: patch })
+        .then((ritualData) => {
+          setRitual(ritualData);
+          setTrip((tr) => ({ ...tr, ritual: ritualData }));
         })
         .catch((err) => {
           setRitual(before);
-          setError(errorMessage(err));
+          setError(getErrorMessage(err));
         })
         .finally(() => {
           pending.current -= 1;

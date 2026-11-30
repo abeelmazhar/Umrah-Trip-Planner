@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../api/client';
-import useFetch from '../hooks/useFetch';
+import { queryKeys } from '../api/apiConstants';
+import useGetGroup from '../api/useGetGroup';
+import useRegenerateGroupCode from '../api/useRegenerateGroupCode';
+import { getErrorMessage } from '../utils/helpers';
 import { Alert, Button, Loading, Section } from '../components/ui';
 import useBusy from '../hooks/useBusy';
 import Tabs from '../components/Tabs';
@@ -14,12 +17,11 @@ import MeetingTab from '../components/group/MeetingTab';
 import SettingsTab from '../components/group/SettingsTab';
 import useMeetingAlarm from '../hooks/useMeetingAlarm';
 
-const REFRESH_MS = 20000; // members' live locations
-
 function InviteCard({ group, setGroup, setError }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const { pending, run } = useBusy();
+  const regenerateCode = useRegenerateGroupCode();
   const link = `${window.location.origin}/join/${group.code}`;
 
   const copy = async () => {
@@ -31,10 +33,10 @@ function InviteCard({ group, setGroup, setError }) {
     if (!window.confirm(t('groups.newCodeConfirm'))) return;
     run('code', async () => {
       try {
-        const { data } = await api.post(`/groups/${group._id}/code`);
+        const data = await regenerateCode.mutateAsync(group._id);
         setGroup((g) => ({ ...g, code: data.code }));
       } catch (err) {
-        setError(errorMessage(err));
+        setError(getErrorMessage(err));
       }
     });
   };
@@ -83,16 +85,17 @@ export default function GroupDetail() {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
   const tab = TABS[params.get('tab')] ? params.get('tab') : 'members';
-  const { data: group, setData: setGroup, error, setError, loading, reload } = useFetch(`/groups/${id}`);
+  const groupQuery = useGetGroup(id);
+  const queryClient = useQueryClient();
+  const [actionError, setError] = useState('');
+  const group = groupQuery.data;
+  const error = actionError || (groupQuery.isError ? getErrorMessage(groupQuery.error) : '');
+  const setGroup = (value) => {
+    queryClient.setQueryData(queryKeys.group(id), (current) => (typeof value === 'function' ? value(current) : value));
+  };
   const alarm = useMeetingAlarm(group);
 
-  // Refresh quietly so members' locations and new meeting points appear without reloading.
-  useEffect(() => {
-    const timer = setInterval(() => document.visibilityState === 'visible' && reload({ silent: true }), REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [reload]);
-
-  if (loading) return <Loading />;
+  if (groupQuery.isPending) return <Loading />;
   if (!group) {
     return (
       <div className="card text-center">
@@ -145,7 +148,7 @@ export default function GroupDetail() {
         />
       </div>
       <div role="tabpanel">
-        <Panel group={group} setGroup={setGroup} setError={setError} reload={reload} />
+        <Panel group={group} setGroup={setGroup} setError={setError} reload={groupQuery.refetch} />
       </div>
     </div>
   );

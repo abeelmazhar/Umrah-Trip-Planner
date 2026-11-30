@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../api/client';
-import useFetch from '../hooks/useFetch';
+import useGetTrips from '../api/useGetTrips';
+import useSendAssistantFeedback from '../api/useSendAssistantFeedback';
+import { getErrorMessage } from '../utils/helpers';
 import useAssistantChat from '../hooks/useAssistantChat';
 import { useAssistantDrawer } from '../context/AssistantDrawerContext';
 import { Alert, CardSkeleton, Spinner } from './ui';
@@ -23,7 +24,10 @@ export default function AssistantDrawer() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const { open, tripRequest, closeDrawer } = useAssistantDrawer();
-  const { data: trips, loading: tripsLoading } = useFetch(open ? '/trips' : null);
+  const tripsQuery = useGetTrips(open);
+  const sendFeedback = useSendAssistantFeedback();
+  const trips = tripsQuery.data;
+  const tripsLoading = tripsQuery.isPending;
   const [tripId, setTripId] = useState(undefined);
   const [input, setInput] = useState('');
   const [votes, setVotes] = useState({});
@@ -79,9 +83,9 @@ export default function AssistantDrawer() {
     setVoteError('');
     setVotes((current) => ({ ...current, [messageIndex]: rating }));
     try {
-      await api.post('/assistant/feedback', { tripId: tripId || undefined, messageIndex, rating });
+      await sendFeedback.mutateAsync({ tripId: tripId || undefined, messageIndex, rating });
     } catch (err) {
-      setVoteError(errorMessage(err));
+      setVoteError(getErrorMessage(err));
     }
   };
 

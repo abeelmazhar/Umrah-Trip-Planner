@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import api, { errorMessage } from '../api/client';
+import useShareLocation from '../api/useShareLocation';
+import useStopLocation from '../api/useStopLocation';
+import { getErrorMessage } from '../utils/helpers';
 import { getPosition } from '../utils/geo';
 
 const SEND_EVERY_MS = 30000;
@@ -18,6 +20,8 @@ export default function useLocationSharing(groupId, initialUntil, onChange) {
   const [myPosition, setMyPosition] = useState(null);
   const lastSent = useRef(0);
   const lock = useRef(false);
+  const { mutateAsync: sendLocation, mutate: updateLocation } = useShareLocation();
+  const { mutateAsync: endLocation } = useStopLocation();
   const active = Boolean(until && until > new Date());
 
   const start = useCallback(
@@ -29,18 +33,18 @@ export default function useLocationSharing(groupId, initialUntil, onChange) {
       try {
         const pos = await getPosition();
         setMyPosition(pos);
-        const res = await api.put(`/groups/${groupId}/location`, { ...pos, minutes });
+        const res = await sendLocation({ id: groupId, body: { ...pos, minutes } });
         lastSent.current = Date.now();
-        setUntil(new Date(res.data.until));
+        setUntil(new Date(res.until));
         onChange?.();
       } catch (err) {
-        setError(err.code ? `geo:${err.code}` : errorMessage(err));
+        setError(err.code ? `geo:${err.code}` : getErrorMessage(err));
       } finally {
         lock.current = false;
         setBusy(null);
       }
     },
-    [groupId, onChange]
+    [groupId, onChange, sendLocation]
   );
 
   const stop = useCallback(async () => {
@@ -49,15 +53,15 @@ export default function useLocationSharing(groupId, initialUntil, onChange) {
     setBusy('stop');
     setUntil(null);
     try {
-      await api.delete(`/groups/${groupId}/location`);
+      await endLocation(groupId);
       onChange?.();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(getErrorMessage(err));
     } finally {
       lock.current = false;
       setBusy(null);
     }
-  }, [groupId, onChange]);
+  }, [endLocation, groupId, onChange]);
 
   // Keep sending fresh positions while sharing is on.
   useEffect(() => {
@@ -68,9 +72,10 @@ export default function useLocationSharing(groupId, initialUntil, onChange) {
         setMyPosition(pos);
         if (Date.now() - lastSent.current < SEND_EVERY_MS) return;
         lastSent.current = Date.now();
-        api.put(`/groups/${groupId}/location`, pos).catch((err) => {
-          if (err.response?.status === 409) setUntil(null); // expired on the server
-        });
+        updateLocation(
+          { id: groupId, body: pos },
+          { onError: (err) => { if (err.response?.status === 409) setUntil(null); } }
+        );
       },
       () => {},
       { enableHighAccuracy: true, maximumAge: 10000 }
@@ -80,7 +85,7 @@ export default function useLocationSharing(groupId, initialUntil, onChange) {
       navigator.geolocation.clearWatch(watchId);
       clearTimeout(timer);
     };
-  }, [active, groupId, until]);
+  }, [active, groupId, updateLocation, until]);
 
   return { active, until, start, stop, error, myPosition, busy };
 }

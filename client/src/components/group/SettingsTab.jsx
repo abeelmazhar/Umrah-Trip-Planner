@@ -1,15 +1,22 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../../api/client';
-import useFetch from '../../hooks/useFetch';
+import useDeleteGroup from '../../api/useDeleteGroup';
+import useGetTrips from '../../api/useGetTrips';
+import useRemoveGroupMember from '../../api/useRemoveGroupMember';
+import useUpdateGroup from '../../api/useUpdateGroup';
+import useUpdateGroupMember from '../../api/useUpdateGroupMember';
+import { getErrorMessage } from '../../utils/helpers';
 import { Button, Field, Section } from '../ui';
 import Icon from '../Icon';
 import useBusy from '../../hooks/useBusy';
 
 function LeaderSettings({ group, setGroup, setError }) {
   const { t } = useTranslation();
-  const { data: trips, loading: tripsLoading } = useFetch('/trips');
+  const tripsQuery = useGetTrips();
+  const updateGroup = useUpdateGroup();
+  const trips = tripsQuery.data;
+  const tripsLoading = tripsQuery.isPending;
   const [form, setForm] = useState({ name: group.name, leaderPhone: group.leaderPhone, tripId: group.tripId || '' });
   const { pending, run } = useBusy();
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -18,9 +25,9 @@ function LeaderSettings({ group, setGroup, setError }) {
     e.preventDefault();
     run('group', async () => {
       try {
-        setGroup((await api.patch(`/groups/${group._id}`, { ...form, tripId: form.tripId || null })).data);
+        setGroup(await updateGroup.mutateAsync({ id: group._id, body: { ...form, tripId: form.tripId || null } }));
       } catch (err) {
-        setError(errorMessage(err));
+        setError(getErrorMessage(err));
       }
     });
   };
@@ -53,15 +60,16 @@ function LeaderSettings({ group, setGroup, setError }) {
 function MyDetails({ group, setGroup, setError }) {
   const { t } = useTranslation();
   const me = group.members.find((m) => m.isMe);
+  const updateMember = useUpdateGroupMember();
   const [form, setForm] = useState({ displayName: me.displayName, phone: me.phone });
   const { pending, run } = useBusy();
   const save = (e) => {
     e.preventDefault();
     run('me', async () => {
       try {
-        setGroup((await api.patch(`/groups/${group._id}/me`, form)).data);
+        setGroup(await updateMember.mutateAsync({ id: group._id, body: form }));
       } catch (err) {
-        setError(errorMessage(err));
+        setError(getErrorMessage(err));
       }
     });
   };
@@ -84,6 +92,8 @@ export default function SettingsTab({ group, setGroup, setError, reload }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const me = group.members.find((m) => m.isMe);
+  const removeMember = useRemoveGroupMember();
+  const deleteGroup = useDeleteGroup();
   const { pending, run } = useBusy();
 
   const act = (id, confirmText, request, after) => {
@@ -91,9 +101,9 @@ export default function SettingsTab({ group, setGroup, setError, reload }) {
     run(id, async () => {
       try {
         await request();
-        after();
+        after?.();
       } catch (err) {
-        setError(errorMessage(err));
+        setError(getErrorMessage(err));
       }
     });
   };
@@ -113,7 +123,7 @@ export default function SettingsTab({ group, setGroup, setError, reload }) {
                   {m.displayName}
                   <Button type="button" className="rounded-lg p-1.5 text-red-700 hover:bg-red-50" aria-label={t('groups.settings.remove')} title={t('groups.settings.remove')}
                     busy={pending === m._id}
-                    onClick={() => act(m._id, t('groups.settings.removeConfirm', { name: m.displayName }), () => api.delete(`/groups/${group._id}/members/${m._id}`), reload)}>
+                    onClick={() => act(m._id, t('groups.settings.removeConfirm', { name: m.displayName }), () => removeMember.mutateAsync({ id: group._id, memberId: m._id }))}>
                     <Icon name="trash" className="h-4 w-4" />
                   </Button>
                 </li>
@@ -124,12 +134,12 @@ export default function SettingsTab({ group, setGroup, setError, reload }) {
         <div className="card">
           {group.isLeader ? (
             <Button type="button" className="btn-danger w-full" busy={pending === 'delete'}
-              onClick={() => act('delete', t('groups.settings.deleteConfirm'), () => api.delete(`/groups/${group._id}`), () => navigate('/groups'))}>
+              onClick={() => act('delete', t('groups.settings.deleteConfirm'), () => deleteGroup.mutateAsync(group._id), () => navigate('/groups'))}>
               {t('groups.settings.deleteGroup')}
             </Button>
           ) : (
             <Button type="button" className="btn-danger w-full" busy={pending === 'leave'}
-              onClick={() => act('leave', t('groups.settings.leaveConfirm'), () => api.delete(`/groups/${group._id}/members/${me._id}`), () => navigate('/groups'))}>
+              onClick={() => act('leave', t('groups.settings.leaveConfirm'), () => removeMember.mutateAsync({ id: group._id, memberId: me._id }), () => navigate('/groups'))}>
               {t('groups.settings.leave')}
             </Button>
           )}

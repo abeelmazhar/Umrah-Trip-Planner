@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../../api/client';
+import useDisableShare from '../../api/useDisableShare';
+import useEnableShare from '../../api/useEnableShare';
+import { getErrorMessage } from '../../utils/helpers';
 import MiqatCard from '../MiqatCard';
 import Icon from '../Icon';
 import { Button } from '../ui';
@@ -49,22 +51,24 @@ function ShareCard({ trip, setTrip, setError }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const { pending, run } = useBusy();
+  const enableShare = useEnableShare();
+  const disableShare = useDisableShare();
   const link = trip.shareToken ? `${window.location.origin}/share/${trip.shareToken}` : '';
 
   const create = () => run('share', async () => {
     try {
-      const res = await api.post(`/trips/${trip._id}/share`);
-      setTrip({ ...trip, shareToken: res.data.shareToken });
+      const res = await enableShare.mutateAsync(trip._id);
+      setTrip({ ...trip, shareToken: res.shareToken });
     } catch (err) {
-      setError(errorMessage(err));
+      setError(getErrorMessage(err));
     }
   });
   const stop = () => run('stop', async () => {
     try {
-      await api.delete(`/trips/${trip._id}/share`);
+      await disableShare.mutateAsync(trip._id);
       setTrip({ ...trip, shareToken: undefined });
     } catch (err) {
-      setError(errorMessage(err));
+      setError(getErrorMessage(err));
     }
   });
   const copy = async () => {

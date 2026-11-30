@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../../api/client';
-import useMeta from '../../hooks/useMeta';
+import useAddExpense from '../../api/useAddExpense';
+import useDeleteExpense from '../../api/useDeleteExpense';
+import useGetMeta from '../../api/useGetMeta';
+import useUpdateTrip from '../../api/useUpdateTrip';
+import { getErrorMessage } from '../../utils/helpers';
 import { formatDate, formatMoney, formatSAR } from '../../utils/format';
 import Icon from '../Icon';
 import { Button } from '../ui';
@@ -22,7 +25,10 @@ function Bar({ planned, spent }) {
 export default function BudgetTab({ trip, setTrip, setError }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const { data: meta } = useMeta();
+  const { data: meta } = useGetMeta();
+  const updateTrip = useUpdateTrip();
+  const addExpenseRequest = useAddExpense();
+  const deleteExpense = useDeleteExpense();
   const { budget, spending, homeCurrency: hc } = trip.insights;
   const [estimates, setEstimates] = useState(() => Object.fromEntries(ESTIMATE_KEYS.map((k) => [k, trip.budget?.[k] ?? 0])));
   const [expense, setExpense] = useState({ category: 'food', amount: '', inCurrency: 'SAR', note: '' });
@@ -33,10 +39,13 @@ export default function BudgetTab({ trip, setTrip, setError }) {
     e.preventDefault();
     run('estimates', async () => {
       try {
-        const res = await api.patch(`/trips/${trip._id}`, { budget: Object.fromEntries(Object.entries(estimates).map(([k, v]) => [k, Number(v) || 0])) });
-        setTrip(res.data);
+        const saved = await updateTrip.mutateAsync({
+          id: trip._id,
+          body: { budget: Object.fromEntries(Object.entries(estimates).map(([k, v]) => [k, Number(v) || 0])) },
+        });
+        setTrip(saved);
       } catch (err) {
-        setError(errorMessage(err));
+        setError(getErrorMessage(err));
       }
     });
   };
@@ -49,21 +58,24 @@ export default function BudgetTab({ trip, setTrip, setError }) {
     const amountSAR = expense.inCurrency === 'SAR' ? amount : Math.round((amount / hc.rate) * 100) / 100;
     run('expense', async () => {
       try {
-        const res = await api.post(`/trips/${trip._id}/expenses`, { category: expense.category, amountSAR, note: expense.note });
-        setTrip(res.data);
+        const saved = await addExpenseRequest.mutateAsync({
+          id: trip._id,
+          body: { category: expense.category, amountSAR, note: expense.note },
+        });
+        setTrip(saved);
         setExpense({ ...expense, amount: '', note: '' });
       } catch (err) {
-        setError(errorMessage(err));
+        setError(getErrorMessage(err));
       }
     });
   };
 
   const removeExpense = (id) => run(id, async () => {
     try {
-      const res = await api.delete(`/trips/${trip._id}/expenses/${id}`);
-      setTrip(res.data);
+      const saved = await deleteExpense.mutateAsync({ id: trip._id, expenseId: id });
+      setTrip(saved);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(getErrorMessage(err));
     }
   });
 

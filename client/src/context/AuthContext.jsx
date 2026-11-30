@@ -1,45 +1,64 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import api, { TOKEN_KEY } from '../api/client';
+import { useCallback, useEffect, useState } from 'react';
+import { TOKEN_KEY } from '../api/apiConstants';
+import useLoginUser from '../api/useLoginUser';
+import useRegisterUser from '../api/useRegisterUser';
+import useGetMe from '../api/useGetMe';
 import i18n from '../i18n';
+import { createContext, useContext, useMemo } from 'react';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)));
+  const [session, setSession] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)));
+  const [loading, setLoading] = useState(session);
+  const loginUser = useLoginUser();
+  const registerUser = useRegisterUser();
+  const me = useGetMe(session && !user);
 
   useEffect(() => {
-    if (!localStorage.getItem(TOKEN_KEY)) return;
-    api
-      .get('/auth/me')
-      .then((res) => setUser(res.data.user))
-      .catch(() => localStorage.removeItem(TOKEN_KEY))
-      .finally(() => setLoading(false));
-  }, []);
+    if (!me.data?.user) return;
+    setUser(me.data.user);
+    setLoading(false);
+  }, [me.data]);
+
+  useEffect(() => {
+    if (!me.isError) return;
+    localStorage.removeItem(TOKEN_KEY);
+    setSession(false);
+    setLoading(false);
+  }, [me.isError]);
 
   const handleAuth = useCallback((data) => {
     localStorage.setItem(TOKEN_KEY, data.token);
+    setSession(true);
     setUser(data.user);
     return data.user;
   }, []);
 
   const login = useCallback(
-    (email, password) =>
-      api.post('/auth/login', { email, password }).then((r) => {
-        const u = handleAuth(r.data);
-        if (u.preferredLanguage && u.preferredLanguage !== i18n.language) i18n.changeLanguage(u.preferredLanguage);
-        return u;
-      }),
-    [handleAuth]
+    async (email, password) => {
+      const data = await loginUser.mutateAsync({ email, password });
+      const next = handleAuth(data);
+      if (next.preferredLanguage && next.preferredLanguage !== i18n.language) {
+        i18n.changeLanguage(next.preferredLanguage);
+      }
+      return next;
+    },
+    [handleAuth, loginUser]
   );
 
   const register = useCallback(
-    (payload) => api.post('/auth/register', payload).then((r) => handleAuth(r.data)),
-    [handleAuth]
+    async (payload) => {
+      const data = await registerUser.mutateAsync(payload);
+      return handleAuth(data);
+    },
+    [handleAuth, registerUser]
   );
 
   const logout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
+    setSession(false);
     setUser(null);
   }, []);
 

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../../api/client';
+import useAddMeetingPoint from '../../api/useAddMeetingPoint';
+import useDeleteMeetingPoint from '../../api/useDeleteMeetingPoint';
+import { getErrorMessage } from '../../utils/helpers';
 import usePushNotifications from '../../hooks/usePushNotifications';
 import { Button, Field, Section } from '../ui';
 import Icon from '../Icon';
@@ -10,6 +12,7 @@ import useBusy from '../../hooks/useBusy';
 function MeetingForm({ groupId, onSaved, onError }) {
   const { t } = useTranslation();
   const empty = { title: '', place: '', time: '', note: '' };
+  const addPoint = useAddMeetingPoint();
   const [form, setForm] = useState(empty);
   const { pending, run } = useBusy();
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -20,11 +23,11 @@ function MeetingForm({ groupId, onSaved, onError }) {
       try {
         // datetime-local has no time zone: convert from the phone's local time to ISO.
         const time = form.time ? new Date(form.time).toISOString() : undefined;
-        const res = await api.post(`/groups/${groupId}/meeting-points`, { ...form, time });
-        onSaved(res.data);
+        const saved = await addPoint.mutateAsync({ id: groupId, body: { ...form, time } });
+        onSaved(saved);
         setForm(empty);
       } catch (err) {
-        onError(errorMessage(err));
+        onError(getErrorMessage(err));
       }
     });
   };
@@ -51,6 +54,7 @@ function MeetingForm({ groupId, onSaved, onError }) {
 export default function MeetingTab({ group, setGroup, setError }) {
   const { t, i18n } = useTranslation();
   const { subscribed } = usePushNotifications();
+  const deletePoint = useDeleteMeetingPoint();
   const { pending, run } = useBusy();
   const fmt = (d) =>
     new Intl.DateTimeFormat(i18n.language === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', {
@@ -59,9 +63,9 @@ export default function MeetingTab({ group, setGroup, setError }) {
 
   const remove = (id) => run(id, async () => {
     try {
-      setGroup((await api.delete(`/groups/${group._id}/meeting-points/${id}`)).data);
+      setGroup(await deletePoint.mutateAsync({ id: group._id, pointId: id }));
     } catch (err) {
-      setError(errorMessage(err));
+      setError(getErrorMessage(err));
     }
   });
 

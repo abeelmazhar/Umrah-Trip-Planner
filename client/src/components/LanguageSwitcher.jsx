@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import api from '../api/client';
+import useUpdateMe from '../api/useUpdateMe';
 import { useAuth } from '../context/AuthContext';
 
 const OPTIONS = [
@@ -10,17 +10,16 @@ const OPTIONS = [
 export default function LanguageSwitcher() {
   const { i18n, t } = useTranslation();
   const { user, setUser } = useAuth();
+  const updateMe = useUpdateMe();
 
   const change = (code) => {
     if (code === i18n.language) return;
     i18n.changeLanguage(code);
-    // Remember the choice on the account too (best effort).
-    if (user) {
-      api
-        .patch('/auth/me', { preferredLanguage: code })
-        .then((res) => setUser(res.data.user))
-        .catch(() => {});
-    }
+    if (!user) return;
+    updateMe.mutate(
+      { preferredLanguage: code },
+      { onSuccess: (data) => setUser(data.user), onError: () => {} }
+    );
   };
 
   return (

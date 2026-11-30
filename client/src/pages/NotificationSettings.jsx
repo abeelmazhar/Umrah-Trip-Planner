@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../api/client';
-import useFetch from '../hooks/useFetch';
+import useGetNotificationPreferences from '../api/useGetNotificationPreferences';
+import useUpdateNotificationPreferences from '../api/useUpdateNotificationPreferences';
+import { getErrorMessage } from '../utils/helpers';
 import usePushNotifications from '../hooks/usePushNotifications';
 import { Alert, Button, Field, Loading, OptionButton, Section } from '../components/ui';
 import useBusy from '../hooks/useBusy';
@@ -28,7 +29,11 @@ function Toggle({ label, hint, checked, onChange }) {
 export default function NotificationSettings() {
   const { t } = useTranslation();
   const push = usePushNotifications();
-  const { data, error, loading } = useFetch('/notifications/preferences');
+  const prefsQuery = useGetNotificationPreferences();
+  const savePrefs = useUpdateNotificationPreferences();
+  const data = prefsQuery.data;
+  const error = prefsQuery.isError ? getErrorMessage(prefsQuery.error) : '';
+  const loading = prefsQuery.isPending;
   const [form, setForm] = useState(null);
   const [status, setStatus] = useState('');
   const [statusKind, setStatusKind] = useState('success');
@@ -49,7 +54,7 @@ export default function NotificationSettings() {
       await push.subscribe();
       note('success', t('notifications.on'));
     } catch (err) {
-      if (err.code !== 'denied' && err.code !== 'unsupported') note('error', errorMessage(err));
+      if (err.code !== 'denied' && err.code !== 'unsupported') note('error', getErrorMessage(err));
     }
   });
 
@@ -58,17 +63,17 @@ export default function NotificationSettings() {
       await push.unsubscribe();
       note('success', t('notifications.disable'));
     } catch (err) {
-      note('error', errorMessage(err));
+      note('error', getErrorMessage(err));
     }
   });
 
   const save = () => run('save', async () => {
     try {
-      const { data: saved } = await api.put('/notifications/preferences', form);
+      const saved = await savePrefs.mutateAsync(form);
       setForm(saved.notificationPrefs);
       note('success', t('notifications.saved'));
     } catch (err) {
-      note('error', errorMessage(err));
+      note('error', getErrorMessage(err));
     }
   });
 
@@ -77,7 +82,7 @@ export default function NotificationSettings() {
       await push.sendTest();
       note('success', t('notifications.testSent'));
     } catch (err) {
-      note('error', errorMessage(err));
+      note('error', getErrorMessage(err));
     }
   });
 

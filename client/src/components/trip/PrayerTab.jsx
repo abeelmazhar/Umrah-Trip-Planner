@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../../api/client';
+import useGetBestTimes from '../../api/useGetBestTimes';
+import { getErrorMessage } from '../../utils/helpers';
 import CrowdBadge from '../CrowdBadge';
 import { Alert, CardSkeleton } from '../ui';
 import { formatDate, formatHijri, isoDay, nightsBetween } from '../../utils/format';
@@ -19,30 +19,13 @@ export function cityDays(stays) {
 export default function PrayerTab({ trip }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const [days, setDays] = useState(null);
-  const [error, setError] = useState('');
+  const results = useGetBestTimes(cityDays(trip.stays));
+  const pending = results.some((result) => result.isPending);
+  const failed = results.find((result) => result.isError);
+  const days = results.flatMap((result) => result.data || []);
+  const error = failed ? getErrorMessage(failed.error) : '';
 
-  useEffect(() => {
-    let live = true;
-    setDays(null);
-    setError('');
-    Promise.all(
-      cityDays(trip.stays).map((q) => api.get('/best-times', { params: q }).then((r) => r.data))
-    )
-      .then((lists) => {
-        if (live) setDays(lists.flat());
-      })
-      .catch((err) => {
-        if (!live) return;
-        setDays([]);
-        setError(errorMessage(err));
-      });
-    return () => {
-      live = false;
-    };
-  }, [trip._id, trip.stays]);
-
-  if (!days) return <CardSkeleton lines={4} />;
+  if (pending) return <CardSkeleton lines={4} />;
 
   return (
     <section className="card">

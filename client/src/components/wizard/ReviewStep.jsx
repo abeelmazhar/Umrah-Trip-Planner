@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../../api/client';
+import useQuoteTrip from '../../api/useQuoteTrip';
+import useCreateTrip from '../../api/useCreateTrip';
+import { getErrorMessage } from '../../utils/helpers';
 import MiqatCard from '../MiqatCard';
 import { Alert, CardSkeleton } from '../ui';
 import { WizardNav } from './common';
@@ -25,10 +27,6 @@ export default function ReviewStep({ form, onBack }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const navigate = useNavigate();
-  const [quote, setQuote] = useState(null);
-  const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
-
   const payload = useMemo(
     () => ({
       title: form.title,
@@ -40,30 +38,21 @@ export default function ReviewStep({ form, onBack }) {
     }),
     [form]
   );
-
-  useEffect(() => {
-    let current = true;
-    api
-      .post('/trips/quote', payload)
-      .then((r) => {
-        if (current) setQuote(r.data);
-      })
-      .catch((err) => {
-        if (current) setError(errorMessage(err, t('common.error')));
-      });
-    return () => {
-      current = false;
-    };
-  }, [payload, t]);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const quoteQuery = useQuoteTrip(payload);
+  const createTrip = useCreateTrip();
+  const quote = quoteQuery.data;
+  const error = saveError || (quoteQuery.isError ? getErrorMessage(quoteQuery.error, t('common.error')) : '');
 
   const save = async () => {
     setSaving(true);
-    setError('');
+    setSaveError('');
     try {
-      const res = await api.post('/trips', payload);
-      navigate(`/trips/${res.data._id}`);
+      const saved = await createTrip.mutateAsync(payload);
+      navigate(`/trips/${saved._id}`);
     } catch (err) {
-      setError(errorMessage(err, t('common.error')));
+      setSaveError(getErrorMessage(err, t('common.error')));
       setSaving(false);
     }
   };
@@ -71,7 +60,7 @@ export default function ReviewStep({ form, onBack }) {
   return (
     <div className="space-y-5">
       <Alert>{error}</Alert>
-      {!quote && !error && <CardSkeleton lines={5} />}
+      {!quote && !error && quoteQuery.isPending && <CardSkeleton lines={5} />}
       {quote && (
         <>
           <dl className="divide-y divide-black/5">

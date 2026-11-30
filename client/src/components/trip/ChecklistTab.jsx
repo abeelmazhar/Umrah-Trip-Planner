@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../../api/client';
+import useUpdateChecklistItem from '../../api/useUpdateChecklistItem';
+import { getErrorMessage } from '../../utils/helpers';
 
 export default function ChecklistTab({ trip, setTrip, setError }) {
   const { t } = useTranslation();
+  const updateItem = useUpdateChecklistItem();
   const [pending, setPending] = useState(null);
   const done = trip.checklist.filter((i) => i.done).length;
 
@@ -15,10 +17,10 @@ export default function ChecklistTab({ trip, setTrip, setError }) {
     setPending(item._id);
     apply(next);
     try {
-      await api.patch(`/trips/${trip._id}/checklist/${item._id}`, { done: next });
+      await updateItem.mutateAsync({ id: trip._id, itemId: item._id, done: next });
     } catch (err) {
       apply(!next);
-      setError(errorMessage(err));
+      setError(getErrorMessage(err));
     } finally {
       setPending(null);
     }

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../api/client';
-import useFetch from '../hooks/useFetch';
+import useDeleteTrip from '../api/useDeleteTrip';
+import useGetTrips from '../api/useGetTrips';
+import { getErrorMessage } from '../utils/helpers';
 import { Alert, Button, Loading } from '../components/ui';
 import useBusy from '../hooks/useBusy';
 import Icon from '../components/Icon';
@@ -39,7 +41,12 @@ function Countdown({ trip }) {
 export default function Dashboard() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
-  const { data: trips, setData: setTrips, error, setError, loading } = useFetch('/trips');
+  const tripsQuery = useGetTrips();
+  const deleteTrip = useDeleteTrip();
+  const [actionError, setActionError] = useState('');
+  const trips = tripsQuery.data;
+  const error = actionError || (tripsQuery.isError ? getErrorMessage(tripsQuery.error, t('common.error')) : '');
+  const loading = tripsQuery.isPending;
   const { pending, run } = useBusy();
   const lang = i18n.language;
 
@@ -47,10 +54,9 @@ export default function Dashboard() {
     if (!window.confirm(t('dashboard.confirmDelete'))) return;
     run(id, async () => {
       try {
-        await api.delete(`/trips/${id}`);
-        setTrips((list) => list.filter((trip) => trip._id !== id));
+        await deleteTrip.mutateAsync(id);
       } catch (err) {
-        setError(errorMessage(err, t('common.error')));
+        setActionError(getErrorMessage(err, t('common.error')));
       }
     });
   };

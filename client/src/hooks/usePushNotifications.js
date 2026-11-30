@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import api from '../api/client';
+import useGetVapidKey from '../api/useGetVapidKey';
+import useSendTestNotification from '../api/useSendTestNotification';
+import useSubscribePush from '../api/useSubscribePush';
+import useUnsubscribePush from '../api/useUnsubscribePush';
 
 /** VAPID public key (base64url) → the bytes PushManager.subscribe expects. */
 export function urlBase64ToUint8Array(base64String) {
@@ -25,6 +28,10 @@ export function iosNeedsHomeScreen() {
  * `subscribed` is null until we know whether this browser already has a subscription.
  */
 export default function usePushNotifications() {
+  const vapid = useGetVapidKey(false);
+  const subscribePush = useSubscribePush();
+  const unsubscribePush = useUnsubscribePush();
+  const testPush = useSendTestNotification();
   const supported = typeof window !== 'undefined'
     && 'serviceWorker' in navigator
     && 'PushManager' in window
@@ -60,20 +67,21 @@ export default function usePushNotifications() {
       err.code = 'denied';
       throw err;
     }
-    const { data } = await api.get('/notifications/vapid-public-key');
+    const result = await vapid.refetch();
+    if (result.error) throw result.error;
     await navigator.serviceWorker.register('/sw.js');
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
     if (!sub) {
       sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(data.publicKey),
+        applicationServerKey: urlBase64ToUint8Array(result.data.publicKey),
       });
     }
     const json = sub.toJSON();
-    await api.post('/notifications/subscribe', { endpoint: json.endpoint, keys: json.keys });
+    await subscribePush.mutateAsync({ endpoint: json.endpoint, keys: json.keys });
     setSubscribed(true);
-  }, [supported]);
+  }, [subscribePush, supported, vapid]);
 
   const unsubscribe = useCallback(async () => {
     if (!supported) return;
@@ -81,14 +89,11 @@ export default function usePushNotifications() {
     const sub = await reg.pushManager.getSubscription();
     const endpoint = sub?.endpoint;
     if (sub) await sub.unsubscribe();
-    if (endpoint) await api.post('/notifications/unsubscribe', { endpoint });
+    if (endpoint) await unsubscribePush.mutateAsync({ endpoint });
     setSubscribed(false);
-  }, [supported]);
+  }, [supported, unsubscribePush]);
 
-  const sendTest = useCallback(async () => {
-    const { data } = await api.post('/notifications/test');
-    return data;
-  }, []);
+  const sendTest = useCallback(async () => testPush.mutateAsync(), [testPush]);
 
   return {
     supported,

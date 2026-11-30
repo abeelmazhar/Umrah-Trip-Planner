@@ -1,8 +1,12 @@
+import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAssistantDrawer } from '../context/AssistantDrawerContext';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../api/client';
-import useFetch from '../hooks/useFetch';
+import { queryKeys } from '../api/apiConstants';
+import useDeleteTrip from '../api/useDeleteTrip';
+import useGetTrip from '../api/useGetTrip';
+import { getErrorMessage } from '../utils/helpers';
 import { Alert, Button, Loading } from '../components/ui';
 import useBusy from '../hooks/useBusy';
 import Tabs from '../components/Tabs';
@@ -43,26 +47,34 @@ export default function TripDetail() {
   const { openDrawer } = useAssistantDrawer();
   const [params, setParams] = useSearchParams();
   const tab = TABS[params.get('tab')] ? params.get('tab') : 'overview';
-  const { data: trip, setData: setTrip, error, setError, status, loading } = useFetch(`/trips/${id}`);
+  const tripQuery = useGetTrip(id);
+  const deleteTrip = useDeleteTrip();
+  const queryClient = useQueryClient();
+  const [actionError, setError] = useState('');
+  const trip = tripQuery.data;
+  const error = actionError || (tripQuery.isError ? getErrorMessage(tripQuery.error, t('common.error')) : '');
+  const setTrip = (value) => {
+    queryClient.setQueryData(queryKeys.trip(id), (current) => (typeof value === 'function' ? value(current) : value));
+  };
   const { pending, run } = useBusy();
 
   const remove = () => {
     if (!window.confirm(t('dashboard.confirmDelete'))) return;
     run('delete', async () => {
       try {
-        await api.delete(`/trips/${id}`);
+        await deleteTrip.mutateAsync(id);
         navigate('/');
       } catch (err) {
-        setError(errorMessage(err, t('common.error')));
+        setError(getErrorMessage(err, t('common.error')));
       }
     });
   };
 
-  if (loading) return <Loading />;
+  if (tripQuery.isPending) return <Loading />;
   if (!trip) {
     return (
       <div className="card text-center">
-        <p className="mb-4">{status === 404 ? t('trip.notFound') : error}</p>
+        <p className="mb-4">{tripQuery.error?.response?.status === 404 ? t('trip.notFound') : error}</p>
         <Link to="/" className="btn-secondary">{t('common.back')}</Link>
       </div>
     );

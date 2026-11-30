@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { errorMessage } from '../api/client';
+import { getErrorMessage } from '../utils/helpers';
 import { Alert, Button, Field } from './ui';
 
 /**
@@ -24,7 +24,7 @@ export default function AuthForm({ mode, fields, onSubmit }) {
     try {
       await onSubmit(values);
     } catch (err) {
-      setError(errorMessage(err, t('common.error')));
+      setError(getErrorMessage(err, t('common.error')));
       setBusy(false);
     }
   };

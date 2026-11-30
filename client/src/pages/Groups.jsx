@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../api/client';
-import useFetch from '../hooks/useFetch';
+import useCreateGroup from '../api/useCreateGroup';
+import useGetGroups from '../api/useGetGroups';
+import useGetTrips from '../api/useGetTrips';
+import { getErrorMessage } from '../utils/helpers';
 import { Alert, Button, Field, Loading, Section } from '../components/ui';
 import useBusy from '../hooks/useBusy';
 import { formatDate } from '../utils/format';
@@ -13,16 +15,17 @@ function CreateGroupForm({ trips }) {
   const [form, setForm] = useState({ name: '', leaderPhone: '', tripId: '' });
   const [error, setError] = useState('');
   const { pending, run } = useBusy();
+  const createGroup = useCreateGroup();
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   const submit = (e) => {
     e.preventDefault();
     run('create', async () => {
       try {
-        const res = await api.post('/groups', { ...form, tripId: form.tripId || undefined });
-        navigate(`/groups/${res.data._id}?tab=members`);
+        const group = await createGroup.mutateAsync({ ...form, tripId: form.tripId || undefined });
+        navigate(`/groups/${group._id}?tab=members`);
       } catch (err) {
-        setError(errorMessage(err));
+        setError(getErrorMessage(err));
       }
     });
   };
@@ -73,8 +76,12 @@ function JoinGroupForm() {
 
 export default function Groups() {
   const { t } = useTranslation();
-  const { data: groups, error, loading } = useFetch('/groups');
-  const { data: trips } = useFetch('/trips');
+  const groupsQuery = useGetGroups();
+  const tripsQuery = useGetTrips();
+  const groups = groupsQuery.data;
+  const trips = tripsQuery.data;
+  const error = groupsQuery.isError ? getErrorMessage(groupsQuery.error) : '';
+  const loading = groupsQuery.isPending;
 
   return (
     <div className="space-y-6">

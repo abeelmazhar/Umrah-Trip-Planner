@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import useFetch from '../hooks/useFetch';
+import useGetSharedTrip from '../api/useGetSharedTrip';
 import { Loading, Section } from '../components/ui';
 import { Itinerary } from '../components/trip/OverviewTab';
 import PrayerTab from '../components/trip/PrayerTab';
@@ -11,9 +11,9 @@ export default function SharedTrip() {
   const { token } = useParams();
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const { data: trip, loading } = useFetch(`/share/${token}`);
+  const { data: trip, isPending } = useGetSharedTrip(token);
 
-  if (loading) return <Loading />;
+  if (isPending) return <Loading />;
   if (!trip) return <div className="card text-center">{t('share.notFound')}</div>;
 
   const route = trip.stays.map((s) => t(`cities.${s.city}`)).join(' → ');

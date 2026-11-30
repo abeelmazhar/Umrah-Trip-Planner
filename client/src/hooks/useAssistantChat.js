@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import api, { TOKEN_KEY } from '../api/client';
-
-const API_ROOT = `${import.meta.env.VITE_API_URL || ''}/api`;
+import { assistantChatUrl, TOKEN_KEY } from '../api/apiConstants';
+import useDeleteAssistantConversation from '../api/useDeleteAssistantConversation';
+import useGetAssistantConversation from '../api/useGetAssistantConversation';
+import useGetAssistantStatus from '../api/useGetAssistantStatus';
+import { getErrorMessage } from '../utils/helpers';
 
 function parseSseBlock(block) {
   let event = 'message';
@@ -19,6 +21,10 @@ function parseSseBlock(block) {
 }
 
 export default function useAssistantChat(tripId, language) {
+  const active = tripId !== undefined;
+  const statusQuery = useGetAssistantStatus(active);
+  const historyQuery = useGetAssistantConversation(tripId, active);
+  const deleteConversation = useDeleteAssistantConversation();
   const [messages, setMessages] = useState([]);
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState('');
@@ -26,33 +32,35 @@ export default function useAssistantChat(tripId, language) {
   const [dailyLimit, setDailyLimit] = useState(30);
   const [enabled, setEnabled] = useState(null);
   const abortRef = useRef(null);
-  const requestRef = useRef(0);
+  const appliedHistory = useRef(0);
 
-  const load = useCallback(async () => {
-    if (tripId === undefined) return;
-    const requestId = requestRef.current + 1;
-    requestRef.current = requestId;
-    setError('');
+  useEffect(() => {
+    if (!statusQuery.data) return;
+    setEnabled(Boolean(statusQuery.data.enabled));
+    setDailyLimit(statusQuery.data.dailyLimit ?? 30);
+    setUsedToday(statusQuery.data.usedToday ?? 0);
+  }, [statusQuery.data]);
+
+  useEffect(() => {
     setMessages([]);
-    try {
-      const status = await api.get('/assistant/status');
-      setEnabled(Boolean(status.data.enabled));
-      setDailyLimit(status.data.dailyLimit ?? 30);
-      setUsedToday(status.data.usedToday ?? 0);
-      const history = await api.get('/assistant/conversation', { params: tripId ? { tripId } : {} });
-      const stored = Array.isArray(history.data.messages) ? history.data.messages : [];
-      if (requestRef.current !== requestId) return;
-      setMessages(stored.map((message) => ({ ...message, settled: true })));
-    } catch (err) {
-      if (requestRef.current !== requestId) return;
-      setError(err?.response?.data?.message || err?.message || 'Something went wrong');
-    }
+    setError('');
+    appliedHistory.current = 0;
   }, [tripId]);
 
   useEffect(() => {
-    load();
-    return () => abortRef.current?.abort();
-  }, [load]);
+    if (!historyQuery.isSuccess || streaming) return;
+    if (appliedHistory.current === historyQuery.dataUpdatedAt) return;
+    appliedHistory.current = historyQuery.dataUpdatedAt;
+    const stored = Array.isArray(historyQuery.data.messages) ? historyQuery.data.messages : [];
+    setMessages(stored.map((message) => ({ ...message, settled: true })));
+  }, [historyQuery.data, historyQuery.dataUpdatedAt, historyQuery.isSuccess, streaming]);
+
+  useEffect(() => {
+    if (statusQuery.isError) setError(getErrorMessage(statusQuery.error));
+    else if (historyQuery.isError) setError(getErrorMessage(historyQuery.error));
+  }, [historyQuery.error, historyQuery.isError, statusQuery.error, statusQuery.isError]);
+
+  useEffect(() => () => abortRef.current?.abort(), [tripId]);
 
   const stop = useCallback(() => {
     abortRef.current?.abort();
@@ -92,7 +100,7 @@ export default function useAssistantChat(tripId, language) {
 
     try {
       const token = localStorage.getItem(TOKEN_KEY);
-      const response = await fetch(`${API_ROOT}/assistant/chat`, {
+      const response = await fetch(assistantChatUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -155,12 +163,12 @@ export default function useAssistantChat(tripId, language) {
     abortRef.current?.abort();
     setError('');
     try {
-      await api.delete('/assistant/conversation', { params: tripId ? { tripId } : {} });
+      await deleteConversation.mutateAsync(tripId);
       setMessages([]);
     } catch (err) {
-      setError(err?.response?.data?.message || err?.message || 'Something went wrong');
+      setError(getErrorMessage(err));
     }
-  }, [tripId]);
+  }, [deleteConversation, tripId]);
 
   return { messages, send, stop, clear, streaming, error, usedToday, dailyLimit, enabled };
 }

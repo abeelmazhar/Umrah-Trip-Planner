@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import useMeta from '../hooks/useMeta';
-import useFetch from '../hooks/useFetch';
+import useGetHotels from '../api/useGetHotels';
+import useGetMeta from '../api/useGetMeta';
+import { getErrorMessage } from '../utils/helpers';
 import { Alert, CardSkeleton } from '../components/ui';
 import { Stepper } from '../components/wizard/common';
 import BasicsStep from '../components/wizard/BasicsStep';
@@ -27,8 +28,12 @@ const INITIAL_FORM = {
 /** 5-step wizard. All answers live in one state object here, so "Back" never loses anything. */
 export default function NewTrip() {
   const { t } = useTranslation();
-  const { data: meta, error: metaError } = useMeta();
-  const { data: hotels, error: hotelsError } = useFetch('/hotels');
+  const metaQuery = useGetMeta();
+  const hotelsQuery = useGetHotels();
+  const meta = metaQuery.data;
+  const hotels = hotelsQuery.data;
+  const metaError = metaQuery.isError ? getErrorMessage(metaQuery.error, t('common.error')) : '';
+  const hotelsError = hotelsQuery.isError ? getErrorMessage(hotelsQuery.error, t('common.error')) : '';
   const [step, setStep] = useState(0);
   const [form, setForm] = useState(INITIAL_FORM);
 

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../api/client';
+import useJoinGroup from '../api/useJoinGroup';
+import { getErrorMessage } from '../utils/helpers';
 import { Alert, Button, Field } from '../components/ui';
 
 /** Opened from an invite link or QR code: /join/K7P2QM */
@@ -9,6 +10,7 @@ export default function JoinGroup() {
   const { code } = useParams();
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const joinGroup = useJoinGroup();
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -18,10 +20,10 @@ export default function JoinGroup() {
     e.preventDefault();
     setBusy(true);
     try {
-      const res = await api.post('/groups/join', { code, phone });
-      navigate(`/groups/${res.data._id}?tab=card`, { replace: true });
+      const group = await joinGroup.mutateAsync({ code, phone });
+      navigate(`/groups/${group._id}?tab=card`, { replace: true });
     } catch (err) {
-      setError(errorMessage(err));
+      setError(getErrorMessage(err));
       setBusy(false);
     }
   };

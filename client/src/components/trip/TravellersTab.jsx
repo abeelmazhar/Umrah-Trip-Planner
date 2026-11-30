@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import api, { errorMessage } from '../../api/client';
+import useUpdateTrip from '../../api/useUpdateTrip';
+import { getErrorMessage } from '../../utils/helpers';
 import { isoDay } from '../../utils/format';
 import Icon from '../Icon';
 import { Button } from '../ui';
@@ -24,6 +25,7 @@ export default function TravellersTab({ trip, setTrip, setError }) {
       ? trip.travellers.map((x) => ({ ...x, passportExpiry: x.passportExpiry ? isoDay(x.passportExpiry) : '' }))
       : [blank()]
   );
+  const updateTrip = useUpdateTrip();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const { issues, ok } = trip.insights.documents;
@@ -38,11 +40,11 @@ export default function TravellersTab({ trip, setTrip, setError }) {
     setSaving(true);
     try {
       const travellers = list.filter((x) => x.name.trim());
-      const res = await api.patch(`/trips/${trip._id}`, { travellers });
-      setTrip(res.data);
+      const saved = await updateTrip.mutateAsync({ id: trip._id, body: { travellers } });
+      setTrip(saved);
       setSaved(true);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(getErrorMessage(err));
     } finally {
       setSaving(false);
     }
