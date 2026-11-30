@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Umrah Trip Planner – Project Overview and Roadmap</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #0f5132; --green-dark: #0a3622; --green-soft: #e6efe9;
+    --gold: #c9a227; --gold-soft: #f6ecd0; --ink: #1d2a23; --muted: #5d6b63; --line: #dfe5e1; --paper: #fbfaf6;
+  }
+  html, body { background: #fff; }
+  body { font-family: "Segoe UI", "Segoe UI Variable", Arial, sans-serif; color: var(--ink); font-size: 10.5pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; padding: 16mm 17mm 14mm; position: relative; overflow: hidden; page-break-after: always; background: #fff; }
+  .page:last-child { page-break-after: auto; }
+  .runner { position: absolute; top: 7mm; left: 17mm; right: 17mm; display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+  .runner b { color: var(--green); }
+  .folio { position: absolute; bottom: 7mm; left: 17mm; right: 17mm; display: flex; justify-content: space-between; font-size: 8pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 2.5mm; }
+  .kicker { color: var(--gold); font-weight: 700; font-size: 8.5pt; letter-spacing: .12em; text-transform: uppercase; }
+  h1 { font-size: 30pt; line-height: 1.1; color: var(--green); font-weight: 800; }
+  h2 { font-size: 19pt; line-height: 1.2; color: var(--green); font-weight: 800; margin: 1.5mm 0 2.5mm; }
+  h3 { font-size: 12pt; color: var(--green); font-weight: 700; margin: 4mm 0 1.5mm; }
+  p { margin-bottom: 2mm; }
+  .lead { font-size: 11.5pt; color: var(--ink); }
+  ul.points { list-style: none; margin: 1mm 0 3mm; }
+  ul.points li { position: relative; padding-left: 5.5mm; margin-bottom: 1.3mm; }
+  ul.points li::before { content: ""; position: absolute; left: 0; top: 2.1mm; width: 2.2mm; height: 2.2mm; border-radius: 50%; background: var(--gold); }
+  .shot { border-radius: 3mm; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 1.5mm 4mm rgba(15,81,50,.10); background: #fff; }
+  .shot img { display: block; width: 100%; }
+  .cap { font-size: 8.5pt; color: var(--muted); margin-top: 1.5mm; }
+  figure { margin: 0 0 4mm; }
+  .row { display: flex; gap: 6mm; align-items: flex-start; }
+  .col { flex: 1; min-width: 0; }
+  .phone { width: 58mm; flex: none; }
+  .phone .shot { border-radius: 5mm; border: 2px solid var(--green-dark); }
+  .shot.zoom img { width: 128%; max-width: none; margin-left: -14%; }
+  .crop { overflow: hidden; }
+  .crop img { display: block; width: 100%; }
+  .tag { display: inline-block; font-size: 8pt; font-weight: 700; color: var(--green); background: var(--green-soft); border-radius: 99px; padding: .4mm 2.6mm; margin: 0 1mm 1mm 0; }
+  .note { background: var(--gold-soft); border-left: 1.2mm solid var(--gold); border-radius: 2mm; padding: 2.5mm 4mm; font-size: 9.5pt; margin: 2mm 0 3mm; }
+
+  /* Cover */
+  .cover { background: var(--green-dark); color: #fff; padding: 0; }
+  .cover .pattern { position: absolute; inset: 0; opacity: .5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23c9a227' stroke-opacity='0.22' stroke-width='1.5'%3E%3Crect x='24' y='24' width='32' height='32'/%3E%3Crect x='24' y='24' width='32' height='32' transform='rotate(45 40 40)'/%3E%3C/g%3E%3C/svg%3E"); }
+  .cover .glow { position: absolute; width: 230mm; height: 230mm; border-radius: 50%; background: radial-gradient(circle, rgba(201,162,39,.30), transparent 65%); top: -100mm; left: -80mm; }
+  .cover .inner { position: relative; padding: 24mm 20mm 0; }
+  .cover .badge { display: inline-block; background: var(--gold); color: var(--green-dark); font-weight: 800; letter-spacing: .14em; font-size: 8.5pt; padding: 1.6mm 4mm; border-radius: 99px; text-transform: uppercase; }
+  .cover h1 { color: #fff; font-size: 44pt; margin-top: 8mm; }
+  .cover h1 span { color: #e9cf73; }
+  .cover .ar { font-size: 24pt; color: #e9cf73; margin-top: 2mm; font-weight: 600; }
+  .cover .sub { font-size: 13pt; color: #d5e8dc; margin-top: 5mm; max-width: 160mm; }
+  .cover .hero { position: absolute; left: 20mm; right: 20mm; top: 128mm; border-radius: 4mm; overflow: hidden; border: 1.2mm solid var(--gold); box-shadow: 0 6mm 14mm rgba(0,0,0,.45); }
+  .cover .hero img { display: block; width: 100%; }
+  .cover .byline { position: absolute; left: 20mm; right: 20mm; bottom: 16mm; display: flex; justify-content: space-between; align-items: flex-end; }
+  .cover .who { font-size: 15pt; font-weight: 700; }
+  .cover .role { color: #e9cf73; font-size: 10.5pt; }
+  .cover .links { text-align: right; font-size: 9.5pt; color: #d5e8dc; line-height: 1.7; }
+  .cover .links b { color: #fff; }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; margin: 4mm 0 5mm; }
+  .stat { background: var(--green-soft); border-radius: 3mm; padding: 4mm; }
+  .stat b { display: block; font-size: 20pt; color: var(--green); line-height: 1.1; }
+  .stat span { font-size: 8.5pt; color: var(--muted); }
+  table.grid { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin: 2mm 0 4mm; }
+  table.grid th { text-align: left; color: var(--green); font-weight: 700; border-bottom: 2px solid var(--green); padding: 1.6mm 2mm; }
+  table.grid td { border-bottom: 1px solid var(--line); padding: 1.6mm 2mm; vertical-align: top; }
+  table.grid td:first-child { font-weight: 600; white-space: nowrap; color: var(--green-dark); }
+  .toc { columns: 2; column-gap: 8mm; font-size: 9.5pt; }
+  .toc div { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--line); padding: 1mm 0; break-inside: avoid; }
+  .toc div span:last-child { color: var(--muted); }
+
+  /* Roadmap */
+  .phase { display: flex; gap: 5mm; margin-bottom: 4.5mm; break-inside: avoid; }
+  .phase .num { flex: none; width: 13mm; height: 13mm; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13pt; }
+  .phase .body { flex: 1; border: 1px solid var(--line); border-radius: 3mm; padding: 3.5mm 4.5mm; background: #fff; }
+  .phase .body h3 { margin-top: 0; }
+  .phase .when { float: right; font-size: 8pt; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: .08em; }
+  .flow { display: flex; align-items: stretch; gap: 0; margin: 4mm 0 5mm; }
+  .flow .step { flex: 1; background: var(--green-soft); border-radius: 3mm; padding: 3.5mm 3mm; text-align: center; }
+  .flow .step b { display: block; color: var(--green); font-size: 10.5pt; margin-bottom: 1mm; }
+  .flow .step span { font-size: 8.5pt; color: var(--muted); line-height: 1.35; display: block; }
+  .flow .arrow { flex: none; width: 7mm; display: grid; place-items: center; color: var(--gold); font-size: 15pt; font-weight: 800; }
+  .closing { background: var(--green-dark); color: #fff; border-radius: 4mm; padding: 6mm 7mm; margin-top: 5mm; }
+  .closing h3 { color: #e9cf73; margin-top: 0; }
+  .closing p { color: #d5e8dc; }
+  .closing a { color: #fff; }
+  .arch { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; margin: 3mm 0 4mm; }
+  .arch div { border: 1px solid var(--line); border-top: 1.2mm solid var(--green); border-radius: 2.5mm; padding: 3mm 3.5mm; font-size: 9pt; }
+  .arch div b { display: block; color: var(--green); font-size: 10pt; margin-bottom: 1mm; }
+</style>
+</head>
+<body>
+
+<!-- 1. Cover -->
+<section class="page cover">
+  <div class="pattern"></div><div class="glow"></div>
+  <div class="inner">
+    <span class="badge">Project overview · Live product</span>
+    <h1>Umrah Trip <span>Planner</span></h1>
+    <div class="ar" dir="rtl">مخطط رحلة العمرة</div>
+    <p class="sub">A full-stack web app that helps pilgrims plan and perform Umrah in Makkah and Madinah, with group safety tools, smart reminders and an AI assistant. Fully bilingual in English and Arabic.</p>
+  </div>
+  <div class="hero"><img src="shots/03-overview.jpg" alt="Trip overview screen"></div>
+  <div class="byline">
+    <div><div class="who">Muhammad Abeel Mazhar</div><div class="role">Full-Stack MERN Developer</div></div>
+    <div class="links"><b>Live:</b> umrah-trip-planner.vercel.app<br><b>Code:</b> github.com/abeelmazhar/Umrah-Trip-Planner<br>November 2026</div>
+  </div>
+</section>
+
+<!-- 2. At a glance -->
+<section class="page">
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Project overview</span><span>At a glance</span></div>
+  <div class="kicker">At a glance</div>
+  <h2>One app for the whole Umrah journey</h2>
+  <p class="lead">Pilgrims usually plan Umrah across many apps and chat groups: hotels in one place, prayer times in another, the group's meeting point in a message that is easy to miss. Umrah Trip Planner brings planning, worship tools and group safety into one bilingual app, and it is live today.</p>
+  <div class="stats">
+    <div class="stat"><b>13</b><span>feature areas, all live</span></div>
+    <div class="stat"><b>2</b><span>languages, with full Arabic right-to-left layout</span></div>
+    <div class="stat"><b>160</b><span>automated tests (124 unit + 36 integration), all passing</span></div>
+    <div class="stat"><b>0 SAR</b><span>monthly hosting: Vercel + MongoDB Atlas free tiers</span></div>
+  </div>
+  <h3>Who it is for</h3>
+  <ul class="points">
+    <li><b>Pilgrims and families</b> planning a Makkah + Madinah trip and performing Umrah for the first time.</li>
+    <li><b>Group leaders</b> who need to keep elderly parents and large families together in the crowds at the Haram.</li>
+    <li><b>Umrah companies</b> (next phase): a leader dashboard and a full booking platform, described in the roadmap.</li>
+  </ul>
+  <h3>Technology</h3>
+  <table class="grid">
+    <tr><th>Layer</th><th>What is used</th></tr>
+    <tr><td>Frontend</td><td>React 19, Vite, Tailwind CSS, React Router, i18next (English / Arabic, right-to-left), Leaflet + OpenStreetMap</td></tr>
+    <tr><td>Backend</td><td>Node.js, Express 5, MongoDB Atlas with Mongoose, JWT authentication</td></tr>
+    <tr><td>Real time &amp; push</td><td>Web Push with a service worker, Server-Sent Events for streaming AI answers</td></tr>
+    <tr><td>AI</td><td>Claude Opus 5.5 (through OpenRouter), called only from the server</td></tr>
+    <tr><td>Quality</td><td>Jest unit tests, Node test runner + in-memory MongoDB integration tests</td></tr>
+    <tr><td>Hosting</td><td>Vercel (client and serverless API), auto-deploy on every push, external cron for reminders</td></tr>
+  </table>
+  <h3>Contents</h3>
+  <div class="toc">
+    <div><span>Trip planning and dashboard</span><span>3</span></div>
+    <div><span>Itinerary, cost and miqat</span><span>4</span></div>
+    <div><span>Prayer times and crowd levels</span><span>5</span></div>
+    <div><span>Step-by-step Umrah guide</span><span>6</span></div>
+    <div><span>Budget and travellers</span><span>7</span></div>
+    <div><span>Ziyarat planner</span><span>8</span></div>
+    <div><span>Group mode</span><span>9</span></div>
+    <div><span>Lost-pilgrim card and sharing</span><span>10</span></div>
+    <div><span>Smart reminders and AI assistant</span><span>11</span></div>
+    <div><span>Arabic, checklist and engineering</span><span>12</span></div>
+    <div><span>Roadmap: what comes next</span><span>13</span></div>
+    <div><span>The full Umrah platform</span><span>14</span></div>
+  </div>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>2</span></div>
+</section>
+
+<!-- 3. Trip planning -->
+<section class="page">
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Features</span><span>Trip planning</span></div>
+  <div class="kicker">Feature 1</div>
+  <h2>Trip planning in five steps</h2>
+  <p>A short wizard collects the trip: travellers and home country, the Madinah and Makkah dates, a hotel for each stay, and the transport between cities. The dashboard then shows every trip with its total cost and how ready it is.</p>
+  <ul class="points">
+    <li>Up to 6 hotel stays across Makkah and Madinah, with each hotel's distance to the Haram.</li>
+    <li>Haramain high-speed train, bus or private car between the cities, priced per person or per car.</li>
+    <li>Costs in SAR with 15% VAT on hotels, converted to the pilgrim's home currency (PKR, INR, IDR, GBP and 8 more).</li>
+    <li>The dashboard flags problems early, such as a passport that expires too soon.</li>
+  </ul>
+  <figure><div class="shot zoom" style="height:72mm"><img src="shots/02-wizard.jpg" alt=""></div><div class="cap">New-trip wizard: travellers, itinerary, hotels, transport and review.</div></figure>
+  <figure><div class="shot zoom" style="height:74mm"><img src="shots/01-dashboard.jpg" alt=""></div><div class="cap">Dashboard: each trip with its status, total cost in SAR and home currency, and readiness.</div></figure>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>3</span></div>
+</section>
+
+<!-- 4. Itinerary -->
+<section class="page">
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Features</span><span>Itinerary, cost and miqat</span></div>
+  <div class="kicker">Feature 2</div>
+  <h2>Itinerary, full cost and miqat guidance</h2>
+  <p>The trip overview shows the route city by city, the full cost breakdown and the pilgrim's miqat: the place where they must enter ihram. The miqat depends on where they travel from and which city they visit first, so the app works it out for them.</p>
+  <ul class="points">
+    <li>Clear itinerary with check-in and check-out days, nights per city and the train between cities.</li>
+    <li>Cost breakdown: hotels, 15% VAT and transport, with the total in the home currency.</li>
+    <li>Miqat guidance, e.g. Pakistan → Yalamlam, or Madinah first → Dhul Hulayfah, including the note that the Haramain train does not stop at the miqat.</li>
+    <li>Religious guidance is always marked as general guidance, to be confirmed with a scholar.</li>
+  </ul>
+  <figure><div class="shot zoom" style="height:150mm"><img src="shots/03-overview.jpg" alt=""></div><div class="cap">Trip overview: itinerary, cost breakdown, miqat and the share-with-family link.</div></figure>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>4</span></div>
+</section>
+
+<!-- 5. Prayer -->
+<section class="page">
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Features</span><span>Prayer times and crowds</span></div>
+  <div class="kicker">Feature 3</div>
+  <h2>Prayer times and the quietest time to visit</h2>
+  <p>For every day of the trip the app shows the five prayer times in the city the pilgrim is in that day, the Hijri date, an estimated crowd level for each prayer, and the quietest window to visit the Haram or perform Tawaf.</p>
+  <ul class="points">
+    <li>Prayer times are calculated on the server with the Umm al-Qura method, in Saudi time, and checked in tests against published Makkah timetables. No external API is needed.</li>
+    <li>Crowd levels (low, medium, high) follow simple, explainable rules: Fridays, Ramadan and the time around Maghrib and Isha are busier.</li>
+    <li>The city follows the itinerary automatically: Madinah days show Madinah times, Makkah days show Makkah times.</li>
+  </ul>
+  <figure><div class="shot zoom" style="height:150mm"><img src="shots/04-prayer.jpg" alt="" style="margin-top:-5mm"></div><div class="cap">Prayer and crowds tab: times, crowd level per prayer and the quietest time to visit.</div></figure>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>5</span></div>
+</section>
+
+<!-- 6. Guide -->
+<section class="page">
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Features</span><span>Umrah guide</span></div>
+  <div class="kicker">Feature 4</div>
+  <h2>A step-by-step Umrah companion</h2>
+  <p>During the Umrah itself the app becomes a guide: ihram and intention, Tawaf, Sa'i, and shaving or cutting the hair. Each step has the Arabic du'a with transliteration and meaning, and the next step unlocks when the current one is done.</p>
+  <div class="row">
+    <div class="col">
+      <ul class="points">
+        <li><b>Tawaf and Sa'i counters:</b> big buttons to count the seven rounds, so pilgrims don't lose count in the crowd. Progress is saved to the trip.</li>
+        <li>Talbiyah and du'as in Arabic, transliteration and translation.</li>
+        <li>Works the same in Arabic, with the whole screen mirrored right-to-left (shown on the phone).</li>
+        <li>Tracks how many Umrahs the pilgrim has completed on the trip.</li>
+      </ul>
+      <figure><div class="shot zoom"><img src="shots/05-guide.jpg" alt=""></div><div class="cap">Umrah guide: completed ihram step and the Tawaf counter at round 4 of 7.</div></figure>
+    </div>
+    <div class="phone"><figure><div class="shot"><img src="shots/17-guide-mobile-ar.jpg" alt=""></div><div class="cap">The same guide on a phone, in Arabic.</div></figure></div>
+  </div>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>6</span></div>
+</section>
+
+<!-- 7. Budget + travellers -->
+<section class="page">
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Features</span><span>Budget and travellers</span></div>
+  <div class="kicker">Features 5 and 6</div>
+  <h2>Budget tracker and document checks</h2>
+  <p>The budget planner compares what the family planned with what they have spent, by category, in SAR and in their home currency. The travellers tab checks every traveller's documents before they fly.</p>
+  <ul class="points">
+    <li>Planned vs spent for hotels, transport, flights, visa, food, ziyarat, shopping and other costs, with an expense log.</li>
+    <li>Passport check: a passport must be valid for 6 months after arrival. The app warns when it isn't.</li>
+    <li>Meningitis (ACYW) vaccine check for every traveller. Only the passport <i>expiry date</i> is stored, never the passport number.</li>
+  </ul>
+  <figure><div class="shot zoom" style="height:92mm"><img src="shots/06-budget.jpg" alt="" style="margin-top:-5mm"></div><div class="cap">Budget planner: planned vs spent per category, and the expense log.</div></figure>
+  <figure><div class="shot zoom" style="height:86mm"><img src="shots/07-travellers.jpg" alt="" style="margin-top:-5mm"></div><div class="cap">Travellers and documents: Ayesha's passport must be renewed before the trip.</div></figure>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>7</span></div>
+</section>
+
+<!-- 8. Ziyarat -->
+<section class="page">
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Features</span><span>Ziyarat planner</span></div>
+  <div class="kicker">Feature 7 · New</div>
+  <h2>Ziyarat planner with a map and a route</h2>
+  <p>Pilgrims see the well-known places in Madinah and Makkah on a map (Quba, Qiblatayn, Uhud, Baqi, Jabal al-Nour, Arafat and more), whether each is open now, the best time to go, and a suggested visiting order with distances and times.</p>
+  <ul class="points">
+    <li>"Open now", "Check hours" and "Outdoor – hot at midday" badges. Mosque hours follow that day's prayer times.</li>
+    <li>Tick the places to visit: the app orders them from the Haram (or the pilgrim's location), shows each leg, and opens the whole route in Google Maps.</li>
+    <li>Plans are saved per day of the trip. The app states clearly that these visits are not part of Umrah.</li>
+  </ul>
+  <figure><div class="shot zoom" style="height:100mm"><img src="shots/09-ziyarat.jpg" alt=""></div><div class="cap">Map with the selected route: Masjid Quba → Masjid al-Qiblatayn → Mount Uhud.</div></figure>
+  <figure><div class="shot zoom" style="height:46mm"><img src="shots/09b-ziyarat-route.jpg" alt="" style="margin-top:-54mm"></div><div class="cap">Route summary: distance and time for each leg, and one button to open it in Google Maps.</div></figure>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>8</span></div>
+</section>
+
+<!-- 9. Group mode -->
+<section class="page">
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Features</span><span>Group mode</span></div>
+  <div class="kicker">Feature 8</div>
+  <h2>Group mode: no pilgrim left behind</h2>
+  <p>Families get separated in the crowds at the Haram every day. Group mode keeps everyone connected: members join with a 6-letter code or QR code, and the group always sees today's hotel and the next meeting point.</p>
+  <ul class="points">
+    <li><b>Join by code or QR.</b> The code avoids look-alike characters (no 0/O or 1/I), and the leader can make a new one at any time.</li>
+    <li><b>Meeting points</b> such as "Gate 21, after Isha", set by the leader and shown to everyone.</li>
+    <li><b>Opt-in live location</b> for 15–120 minutes, visible only to the group, with a map link and a call button. It switches off by itself.</li>
+    <li>The group's hotel follows the leader's itinerary, so it changes from Madinah to Makkah automatically.</li>
+  </ul>
+  <figure><div class="shot zoom" style="height:88mm"><img src="shots/11-group-members.jpg" alt=""></div><div class="cap">Group page: today's hotel, next meeting, invite code and QR, members and live location.</div></figure>
+  <figure><div class="shot zoom" style="height:68mm"><img src="shots/12-group-meeting.jpg" alt="" style="margin-top:-55mm"></div><div class="cap">Meeting points set by the group leader.</div></figure>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>9</span></div>
+</section>
+
+<!-- 10. Lost card + share -->
+<section class="page">
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Features</span><span>Lost card and sharing</span></div>
+  <div class="kicker">Features 9 and 10</div>
+  <h2>Bilingual lost-pilgrim card and family sharing</h2>
+  <div class="row">
+    <div class="col">
+      <p>Every group member gets a lost-pilgrim card in Arabic <i>and</i> English. If someone is lost, often an elderly parent with no phone, they show the card to Haram security or a taxi driver.</p>
+      <ul class="points">
+        <li>Name, group, the leader's phone, the hotel's name and address in Arabic, the next meeting point, and the Saudi emergency number.</li>
+        <li>A QR code opens the public card page, which never shows the person's location or the group's join code.</li>
+        <li>The card can be printed or kept on the phone.</li>
+      </ul>
+      <h3>Share the plan with family</h3>
+      <p>A read-only link lets relatives at home see the itinerary and hotels. Travellers, budget and expenses stay private, and sharing can be stopped at any time.</p>
+      <figure><div class="shot zoom" style="height:66mm"><img src="shots/10-share.jpg" alt=""></div><div class="cap">The read-only page family members see.</div></figure>
+    </div>
+    <div class="phone"><figure><div class="shot"><img src="shots/14-lost-card-public-ar.jpg" alt=""></div><div class="cap">The public lost-pilgrim card, as security staff see it after scanning the QR code.</div></figure></div>
+  </div>
+  <figure><div class="shot zoom" style="height:58mm"><img src="shots/13-group-card.jpg" alt=""></div><div class="cap">"My lost card" tab inside the group, ready to print.</div></figure>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>10</span></div>
+</section>
+
+<!-- 11. Reminders + AI -->
+<section class="page">
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Features</span><span>Reminders and AI assistant</span></div>
+  <div class="kicker">Features 11 and 12</div>
+  <h2>Smart reminders and an AI pilgrim assistant</h2>
+  <div class="row">
+    <div class="col">
+      <h3 style="margin-top:0">Smart reminders (Web Push)</h3>
+      <ul class="points">
+        <li>A notification <b>5 minutes before each group meeting</b>, even when the app is closed.</li>
+        <li>Trains and buses (evening before and 2 hours before, with an ihram reminder for Makkah), hotel check-out, passport expiry, the Nusuk permit, and optional prayer times.</li>
+        <li>Quiet hours never silence meeting, travel or Fajr reminders. A reminder is never sent twice.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h3 style="margin-top:0">AI pilgrim assistant</h3>
+      <ul class="points">
+        <li>Answers practical questions ("What do I do if I break wudu during Tawaf?") in the pilgrim's own language, using their trip details.</li>
+        <li>Always marked as <b>guidance, not a fatwa</b>, and points religious rulings to a qualified scholar.</li>
+        <li>No names or passport details are sent to the AI. Limited to 30 questions per user per day.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col"><figure><div class="shot zoom" style="height:112mm"><img src="shots/15-reminders.jpg" alt=""></div><div class="cap">Reminder settings: each type can be turned on or off.</div></figure></div>
+    <div class="phone"><figure><div class="shot"><img src="shots/18b-assistant-ar.jpg" alt=""></div><div class="cap">The assistant in Arabic on a phone.</div></figure></div>
+  </div>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>11</span></div>
+</section>
+
+<!-- 12. Arabic + checklist + engineering -->
+<section class="page">
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Features</span><span>Arabic, checklist and engineering</span></div>
+  <div class="kicker">Feature 13 and engineering</div>
+  <h2>Fully Arabic, and built to production standards</h2>
+  <p>Every screen works in Arabic with a mirrored right-to-left layout, Arabic hotel names and Hijri dates. A packing and preparation checklist tracks what is ready for the trip.</p>
+  <figure><div class="shot zoom" style="height:84mm"><img src="shots/16-overview-ar.jpg" alt=""></div><div class="cap">The trip overview in Arabic, mirrored right-to-left.</div></figure>
+  <h3>How it is built</h3>
+  <div class="arch">
+    <div><b>Clean architecture</b>Thin Express controllers; business rules in pure, unit-tested services (cost, prayer times, crowds, miqat, reminders, ziyarat routes).</div>
+    <div><b>Privacy by design</b>No passport numbers stored. Public pages never show location or join codes. The AI gets trip facts only.</div>
+    <div><b>Fast to load</b>Pages are code-split; the first download went from over 500 kB to 258 kB. The map loads only when it is opened.</div>
+    <div><b>Tested</b>160 automated tests: 124 unit tests and 36 integration tests against a real, temporary MongoDB.</div>
+    <div><b>Serverless reminders</b>Vercel can't keep a timer running, so an external cron calls a secured endpoint every minute; each reminder has a unique key, so it is never sent twice.</div>
+    <div><b>Streaming AI</b>Answers stream word by word with Server-Sent Events. The API key stays on the server, and the call stops if the user leaves.</div>
+  </div>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>12</span></div>
+</section>
+
+<!-- 13. Roadmap -->
+<section class="page">
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Roadmap</span><span>What comes next</span></div>
+  <div class="kicker">Roadmap</div>
+  <h2>What comes next</h2>
+  <p class="lead">The app already covers a pilgrim's own trip. The next steps make it work without a connection, make it useful for Umrah companies, bring it to the phone as a native app, and finally let pilgrims arrange their whole Umrah from home.</p>
+  <div class="phase"><div class="num">1</div><div class="body"><span class="when">Next</span><h3>Offline mode</h3>
+    <p>Mobile data is often weak or very slow inside the Haram, especially at peak times. The app will save the trip, the lost-pilgrim card, meeting points, prayer times and the Umrah guide on the phone, so they open without a connection.</p>
+    <ul class="points"><li>Tawaf and Sa'i round counts save offline and sync when the phone is back online.</li><li>Builds on the existing service worker, with browser storage (IndexedDB).</li></ul></div></div>
+  <div class="phase"><div class="num">2</div><div class="body"><span class="when">Next</span><h3>Group leader dashboard with QR attendance</h3>
+    <p>Umrah companies move groups of 40 to 200 people. A leader view turns the app from a personal tool into something a company can run its groups on:</p>
+    <ul class="points"><li>Add members from a spreadsheet (CSV).</li><li>Check everyone onto the bus by scanning each person's lost-card QR code, and see straight away who is missing.</li><li>Send one announcement to the whole group as a push notification.</li><li>See who has finished Tawaf and Sa'i.</li></ul></div></div>
+  <div class="phase"><div class="num">3</div><div class="body"><span class="when">Then</span><h3>Mobile app for iOS and Android</h3>
+    <p>A native app built with React Native and Expo, using the same backend API, so pilgrims can install it from the App Store and Google Play.</p>
+    <ul class="points"><li>Native push notifications and a camera QR scanner for group check-in.</li><li>Offline-first by design, with the lost-pilgrim card always one tap away.</li></ul></div></div>
+  <div class="phase"><div class="num">4</div><div class="body"><span class="when">Later</span><h3>The full Umrah platform, from home</h3>
+    <p>One place where a pilgrim uploads their documents, gets their Umrah visa approved and has all hotel bookings confirmed, without visiting an agent. Described on the next page.</p></div></div>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>13</span></div>
+</section>
+
+<!-- 14. Platform vision -->
+<section class="page">
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Roadmap</span><span>The full Umrah platform</span></div>
+  <div class="kicker">Roadmap · Phase 4</div>
+  <h2>Arrange the whole Umrah from home</h2>
+  <p class="lead">Today a pilgrim collects documents, applies for a visa through an agent and books hotels separately. The platform will join these steps into one flow that starts at home and continues into the trip planner they already use.</p>
+  <div class="flow">
+    <div class="step"><b>1. Upload documents</b><span>Passport, photo, vaccine certificate, stored encrypted</span></div>
+    <div class="arrow">›</div>
+    <div class="step"><b>2. Visa approval</b><span>Application through licensed Umrah operators and official channels</span></div>
+    <div class="arrow">›</div>
+    <div class="step"><b>3. Hotel bookings</b><span>Makkah and Madinah hotels and transport, confirmed in one place</span></div>
+    <div class="arrow">›</div>
+    <div class="step"><b>4. Ready to travel</b><span>Everything lands in the trip planner, reminders and group mode</span></div>
+  </div>
+  <h3>What it includes</h3>
+  <ul class="points">
+    <li><b>Document upload and checks:</b> the app checks passport validity, photo requirements and vaccine certificates before anything is submitted, using the same rules as today's document checks.</li>
+    <li><b>Visa status tracking:</b> one screen shows every traveller's application, from submitted to approved, with notifications at each step.</li>
+    <li><b>Hotel and transport booking:</b> rooms near the Haram and the Haramain train, with the total cost in SAR and the home currency, as in today's planner.</li>
+    <li><b>Payments</b> in one checkout, with clear receipts for the family.</li>
+    <li><b>For companies:</b> Umrah operators manage their pilgrims' applications and bookings from the group leader dashboard.</li>
+  </ul>
+  <div class="note"><b>Built for trust:</b> visa applications go only through licensed Umrah operators and official Saudi channels. Personal documents are encrypted and handled in line with Saudi Arabia's Personal Data Protection Law (PDPL).</div>
+  <div class="closing">
+    <h3>Thank you</h3>
+    <p>Umrah Trip Planner is live and open to try. I would be glad to walk you through the code, the architecture and the roadmap.</p>
+    <p><b>Muhammad Abeel Mazhar</b> · Full-Stack MERN Developer<br>Live demo: umrah-trip-planner.vercel.app · Code: github.com/abeelmazhar/Umrah-Trip-Planner</p>
+  </div>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>14</span></div>
+</section>
+
+</body>
+</html>
