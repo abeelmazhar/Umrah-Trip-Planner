@@ -3,7 +3,8 @@ import { useAssistantDrawer } from '../context/AssistantDrawerContext';
 import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../api/client';
 import useFetch from '../hooks/useFetch';
-import { Alert, Loading } from '../components/ui';
+import { Alert, Button, Loading } from '../components/ui';
+import useBusy from '../hooks/useBusy';
 import Tabs from '../components/Tabs';
 import OverviewTab from '../components/trip/OverviewTab';
 import PrayerTab from '../components/trip/PrayerTab';
@@ -43,15 +44,18 @@ export default function TripDetail() {
   const [params, setParams] = useSearchParams();
   const tab = TABS[params.get('tab')] ? params.get('tab') : 'overview';
   const { data: trip, setData: setTrip, error, setError, status, loading } = useFetch(`/trips/${id}`);
+  const { pending, run } = useBusy();
 
-  const remove = async () => {
+  const remove = () => {
     if (!window.confirm(t('dashboard.confirmDelete'))) return;
-    try {
-      await api.delete(`/trips/${id}`);
-      navigate('/');
-    } catch (err) {
-      setError(errorMessage(err, t('common.error')));
-    }
+    run('delete', async () => {
+      try {
+        await api.delete(`/trips/${id}`);
+        navigate('/');
+      } catch (err) {
+        setError(errorMessage(err, t('common.error')));
+      }
+    });
   };
 
   if (loading) return <Loading />;
@@ -104,7 +108,7 @@ export default function TripDetail() {
 
       <div className="flex flex-wrap justify-between gap-2">
         <Link to="/" className="btn-secondary">{t('common.back')}</Link>
-        <button type="button" onClick={remove} className="btn-danger">{t('trip.delete')}</button>
+        <Button type="button" onClick={remove} busy={pending === 'delete'} className="btn-danger">{t('trip.delete')}</Button>
       </div>
     </div>
   );

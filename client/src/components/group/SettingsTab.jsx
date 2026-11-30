@@ -3,22 +3,26 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../../api/client';
 import useFetch from '../../hooks/useFetch';
-import { Field, Section } from '../ui';
+import { Button, Field, Section } from '../ui';
 import Icon from '../Icon';
+import useBusy from '../../hooks/useBusy';
 
 function LeaderSettings({ group, setGroup, setError }) {
   const { t } = useTranslation();
-  const { data: trips } = useFetch('/trips');
+  const { data: trips, loading: tripsLoading } = useFetch('/trips');
   const [form, setForm] = useState({ name: group.name, leaderPhone: group.leaderPhone, tripId: group.tripId || '' });
+  const { pending, run } = useBusy();
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
-  const save = async (e) => {
+  const save = (e) => {
     e.preventDefault();
-    try {
-      setGroup((await api.patch(`/groups/${group._id}`, { ...form, tripId: form.tripId || null })).data);
-    } catch (err) {
-      setError(errorMessage(err));
-    }
+    run('group', async () => {
+      try {
+        setGroup((await api.patch(`/groups/${group._id}`, { ...form, tripId: form.tripId || null })).data);
+      } catch (err) {
+        setError(errorMessage(err));
+      }
+    });
   };
 
   return (
@@ -31,7 +35,7 @@ function LeaderSettings({ group, setGroup, setError }) {
           <input id="s-phone" type="tel" dir="ltr" className="input" value={form.leaderPhone} onChange={set('leaderPhone')} />
         </Field>
         <Field id="s-trip" label={t('groups.linkTrip')}>
-          <select id="s-trip" className="input" value={form.tripId} onChange={set('tripId')}>
+          <select id="s-trip" className="input" value={form.tripId} onChange={set('tripId')} disabled={tripsLoading}>
             <option value="">{t('groups.noTrip')}</option>
             {trips?.map((trip) => (
               <option key={trip._id} value={trip._id}>
@@ -40,7 +44,7 @@ function LeaderSettings({ group, setGroup, setError }) {
             ))}
           </select>
         </Field>
-        <button type="submit" className="btn-primary w-full">{t('common.save')}</button>
+        <Button type="submit" busy={pending === 'group'} className="btn-primary w-full">{t('common.save')}</Button>
       </form>
     </Section>
   );
@@ -50,13 +54,16 @@ function MyDetails({ group, setGroup, setError }) {
   const { t } = useTranslation();
   const me = group.members.find((m) => m.isMe);
   const [form, setForm] = useState({ displayName: me.displayName, phone: me.phone });
-  const save = async (e) => {
+  const { pending, run } = useBusy();
+  const save = (e) => {
     e.preventDefault();
-    try {
-      setGroup((await api.patch(`/groups/${group._id}/me`, form)).data);
-    } catch (err) {
-      setError(errorMessage(err));
-    }
+    run('me', async () => {
+      try {
+        setGroup((await api.patch(`/groups/${group._id}/me`, form)).data);
+      } catch (err) {
+        setError(errorMessage(err));
+      }
+    });
   };
   return (
     <Section title={t('groups.settings.myDetails')}>
@@ -67,7 +74,7 @@ function MyDetails({ group, setGroup, setError }) {
         <Field id="me-phone" label={t('groups.phone')} optional>
           <input id="me-phone" type="tel" dir="ltr" className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
         </Field>
-        <button type="submit" className="btn-primary w-full">{t('groups.settings.saveMe')}</button>
+        <Button type="submit" busy={pending === 'me'} className="btn-primary w-full">{t('groups.settings.saveMe')}</Button>
       </form>
     </Section>
   );
@@ -77,15 +84,18 @@ export default function SettingsTab({ group, setGroup, setError, reload }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const me = group.members.find((m) => m.isMe);
+  const { pending, run } = useBusy();
 
-  const act = async (confirmText, request, after) => {
+  const act = (id, confirmText, request, after) => {
     if (!window.confirm(confirmText)) return;
-    try {
-      await request();
-      after();
-    } catch (err) {
-      setError(errorMessage(err));
-    }
+    run(id, async () => {
+      try {
+        await request();
+        after();
+      } catch (err) {
+        setError(errorMessage(err));
+      }
+    });
   };
 
   return (
@@ -101,10 +111,11 @@ export default function SettingsTab({ group, setGroup, setError, reload }) {
               {group.members.filter((m) => !m.isMe).map((m) => (
                 <li key={m._id} className="flex items-center justify-between py-2 text-sm">
                   {m.displayName}
-                  <button type="button" className="rounded-lg p-1.5 text-red-700 hover:bg-red-50" aria-label={t('groups.settings.remove')} title={t('groups.settings.remove')}
-                    onClick={() => act(t('groups.settings.removeConfirm', { name: m.displayName }), () => api.delete(`/groups/${group._id}/members/${m._id}`), reload)}>
+                  <Button type="button" className="rounded-lg p-1.5 text-red-700 hover:bg-red-50" aria-label={t('groups.settings.remove')} title={t('groups.settings.remove')}
+                    busy={pending === m._id}
+                    onClick={() => act(m._id, t('groups.settings.removeConfirm', { name: m.displayName }), () => api.delete(`/groups/${group._id}/members/${m._id}`), reload)}>
                     <Icon name="trash" className="h-4 w-4" />
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -112,15 +123,15 @@ export default function SettingsTab({ group, setGroup, setError, reload }) {
         )}
         <div className="card">
           {group.isLeader ? (
-            <button type="button" className="btn-danger w-full"
-              onClick={() => act(t('groups.settings.deleteConfirm'), () => api.delete(`/groups/${group._id}`), () => navigate('/groups'))}>
+            <Button type="button" className="btn-danger w-full" busy={pending === 'delete'}
+              onClick={() => act('delete', t('groups.settings.deleteConfirm'), () => api.delete(`/groups/${group._id}`), () => navigate('/groups'))}>
               {t('groups.settings.deleteGroup')}
-            </button>
+            </Button>
           ) : (
-            <button type="button" className="btn-danger w-full"
-              onClick={() => act(t('groups.settings.leaveConfirm'), () => api.delete(`/groups/${group._id}/members/${me._id}`), () => navigate('/groups'))}>
+            <Button type="button" className="btn-danger w-full" busy={pending === 'leave'}
+              onClick={() => act('leave', t('groups.settings.leaveConfirm'), () => api.delete(`/groups/${group._id}/members/${me._id}`), () => navigate('/groups'))}>
               {t('groups.settings.leave')}
-            </button>
+            </Button>
           )}
         </div>
       </div>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../api/client';
-import { Alert, Field } from '../components/ui';
+import { Alert, Button, Field } from '../components/ui';
 
 /** Opened from an invite link or QR code: /join/K7P2QM */
 export default function JoinGroup() {
@@ -35,9 +35,7 @@ export default function JoinGroup() {
       </Field>
       <p className="text-xs text-ink-muted">🔒 {t('groups.privacy')}</p>
       <Alert>{error}</Alert>
-      <button type="submit" disabled={busy} className="btn-primary w-full">
-        {busy ? t('common.loading') : t('groups.joinButton')}
-      </button>
+      <Button type="submit" busy={busy} className="btn-primary w-full">{t('groups.joinButton')}</Button>
     </form>
   );
 }

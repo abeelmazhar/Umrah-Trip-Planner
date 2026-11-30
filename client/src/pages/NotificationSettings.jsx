@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../api/client';
 import useFetch from '../hooks/useFetch';
 import usePushNotifications from '../hooks/usePushNotifications';
-import { Alert, Field, Loading, OptionButton, Section } from '../components/ui';
+import { Alert, Button, Field, Loading, OptionButton, Section } from '../components/ui';
+import useBusy from '../hooks/useBusy';
 
 const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
@@ -31,8 +32,7 @@ export default function NotificationSettings() {
   const [form, setForm] = useState(null);
   const [status, setStatus] = useState('');
   const [statusKind, setStatusKind] = useState('success');
-  const [saving, setSaving] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { pending, run } = useBusy();
 
   useEffect(() => {
     if (data?.notificationPrefs) setForm(data.notificationPrefs);
@@ -43,55 +43,43 @@ export default function NotificationSettings() {
     setStatus(text);
   };
 
-  const enable = async () => {
-    setBusy(true);
+  const enable = () => run('push', async () => {
     note('info', '');
     try {
       await push.subscribe();
       note('success', t('notifications.on'));
     } catch (err) {
       if (err.code !== 'denied' && err.code !== 'unsupported') note('error', errorMessage(err));
-    } finally {
-      setBusy(false);
     }
-  };
+  });
 
-  const disable = async () => {
-    setBusy(true);
+  const disable = () => run('push', async () => {
     try {
       await push.unsubscribe();
       note('success', t('notifications.disable'));
     } catch (err) {
       note('error', errorMessage(err));
-    } finally {
-      setBusy(false);
     }
-  };
+  });
 
-  const save = async () => {
-    setSaving(true);
+  const save = () => run('save', async () => {
     try {
       const { data: saved } = await api.put('/notifications/preferences', form);
       setForm(saved.notificationPrefs);
       note('success', t('notifications.saved'));
     } catch (err) {
       note('error', errorMessage(err));
-    } finally {
-      setSaving(false);
     }
-  };
+  });
 
-  const sendTest = async () => {
-    setBusy(true);
+  const sendTest = () => run('test', async () => {
     try {
       await push.sendTest();
       note('success', t('notifications.testSent'));
     } catch (err) {
       note('error', errorMessage(err));
-    } finally {
-      setBusy(false);
     }
-  };
+  });
 
   const togglePrayer = (name) => {
     const has = form.prayer.prayers.includes(name);
@@ -121,13 +109,13 @@ export default function NotificationSettings() {
         {push.subscribed ? (
           <div className="flex flex-wrap gap-2">
             <p className="w-full text-sm">{t('notifications.on')}</p>
-            <button type="button" className="btn-secondary" onClick={disable} disabled={busy}>{t('notifications.disable')}</button>
-            <button type="button" className="btn-primary" onClick={sendTest} disabled={busy}>{t('notifications.test')}</button>
+            <Button type="button" className="btn-secondary" onClick={disable} busy={pending === 'push'}>{t('notifications.disable')}</Button>
+            <Button type="button" className="btn-primary" onClick={sendTest} busy={pending === 'test'}>{t('notifications.test')}</Button>
           </div>
         ) : (
-          <button type="button" className="btn-primary" onClick={enable} disabled={!canAsk || busy}>
+          <Button type="button" className="btn-primary" onClick={enable} disabled={!canAsk} busy={pending === 'push'}>
             {t('notifications.enable')}
-          </button>
+          </Button>
         )}
       </Section>
 
@@ -202,7 +190,7 @@ export default function NotificationSettings() {
             </Field>
           </div>
         )}
-        <button type="button" className="btn-primary mt-4" onClick={save} disabled={saving}>{t('notifications.save')}</button>
+        <Button type="button" className="btn-primary mt-4" onClick={save} busy={pending === 'save'}>{t('notifications.save')}</Button>
       </Section>
     </div>
   );

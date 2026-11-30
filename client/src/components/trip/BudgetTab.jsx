@@ -4,6 +4,8 @@ import api, { errorMessage } from '../../api/client';
 import useMeta from '../../hooks/useMeta';
 import { formatDate, formatMoney, formatSAR } from '../../utils/format';
 import Icon from '../Icon';
+import { Button } from '../ui';
+import useBusy from '../../hooks/useBusy';
 
 const ESTIMATE_KEYS = ['flightsPerPersonSAR', 'visaPerPersonSAR', 'foodPerPersonPerDaySAR', 'ziyaratSAR', 'shoppingSAR', 'otherSAR'];
 
@@ -20,49 +22,50 @@ function Bar({ planned, spent }) {
 export default function BudgetTab({ trip, setTrip, setError }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
-  const meta = useMeta();
+  const { data: meta } = useMeta();
   const { budget, spending, homeCurrency: hc } = trip.insights;
   const [estimates, setEstimates] = useState(() => Object.fromEntries(ESTIMATE_KEYS.map((k) => [k, trip.budget?.[k] ?? 0])));
-  const [savingEst, setSavingEst] = useState(false);
   const [expense, setExpense] = useState({ category: 'food', amount: '', inCurrency: 'SAR', note: '' });
+  const { pending, run } = useBusy();
   const toHome = (sar) => formatMoney(sar * hc.rate, hc.code, lang);
 
-  const saveEstimates = async (e) => {
+  const saveEstimates = (e) => {
     e.preventDefault();
-    setSavingEst(true);
-    try {
-      const res = await api.patch(`/trips/${trip._id}`, { budget: Object.fromEntries(Object.entries(estimates).map(([k, v]) => [k, Number(v) || 0])) });
-      setTrip(res.data);
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setSavingEst(false);
-    }
+    run('estimates', async () => {
+      try {
+        const res = await api.patch(`/trips/${trip._id}`, { budget: Object.fromEntries(Object.entries(estimates).map(([k, v]) => [k, Number(v) || 0])) });
+        setTrip(res.data);
+      } catch (err) {
+        setError(errorMessage(err));
+      }
+    });
   };
 
-  const addExpense = async (e) => {
+  const addExpense = (e) => {
     e.preventDefault();
     const amount = Number(expense.amount);
     if (!(amount > 0)) return;
     // Amounts entered in the home currency are stored in SAR.
     const amountSAR = expense.inCurrency === 'SAR' ? amount : Math.round((amount / hc.rate) * 100) / 100;
-    try {
-      const res = await api.post(`/trips/${trip._id}/expenses`, { category: expense.category, amountSAR, note: expense.note });
-      setTrip(res.data);
-      setExpense({ ...expense, amount: '', note: '' });
-    } catch (err) {
-      setError(errorMessage(err));
-    }
+    run('expense', async () => {
+      try {
+        const res = await api.post(`/trips/${trip._id}/expenses`, { category: expense.category, amountSAR, note: expense.note });
+        setTrip(res.data);
+        setExpense({ ...expense, amount: '', note: '' });
+      } catch (err) {
+        setError(errorMessage(err));
+      }
+    });
   };
 
-  const removeExpense = async (id) => {
+  const removeExpense = (id) => run(id, async () => {
     try {
       const res = await api.delete(`/trips/${trip._id}/expenses/${id}`);
       setTrip(res.data);
     } catch (err) {
       setError(errorMessage(err));
     }
-  };
+  });
 
   return (
     <div className="grid gap-5 lg:grid-cols-5">
@@ -129,9 +132,9 @@ export default function BudgetTab({ trip, setTrip, setError }) {
                 <span className="flex-1 truncate">{x.note || '—'}</span>
                 <span className="text-xs text-ink-muted">{formatDate(x.date, lang, { day: 'numeric', month: 'short' })}</span>
                 <span className="font-semibold">{formatSAR(x.amountSAR, lang)}</span>
-                <button type="button" onClick={() => removeExpense(x._id)} className="rounded-lg p-1.5 text-red-700 hover:bg-red-50" aria-label={t('common.delete')} title={t('common.delete')}>
+                <Button type="button" busy={pending === x._id} onClick={() => removeExpense(x._id)} className="rounded-lg p-1.5 text-red-700 hover:bg-red-50" aria-label={t('common.delete')} title={t('common.delete')}>
                   <Icon name="trash" className="h-4 w-4" />
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -161,7 +164,7 @@ export default function BudgetTab({ trip, setTrip, setError }) {
             <label className="label" htmlFor="ex-note">{t('budget.note')} <span className="font-normal text-ink-muted">({t('common.optional')})</span></label>
             <input id="ex-note" maxLength={120} className="input" value={expense.note} onChange={(e) => setExpense({ ...expense, note: e.target.value })} />
           </div>
-          <button type="submit" className="btn-primary w-full">{t('common.add')}</button>
+          <Button type="submit" busy={pending === 'expense'} className="btn-primary w-full">{t('common.add')}</Button>
         </form>
 
         <form onSubmit={saveEstimates} className="card space-y-3">
@@ -172,7 +175,7 @@ export default function BudgetTab({ trip, setTrip, setError }) {
               <input id={k} type="number" min="0" step="1" className="input !w-32" value={estimates[k]} onChange={(e) => setEstimates({ ...estimates, [k]: e.target.value })} />
             </div>
           ))}
-          <button type="submit" disabled={savingEst} className="btn-secondary w-full">{savingEst ? t('common.loading') : t('common.save')}</button>
+          <Button type="submit" busy={pending === 'estimates'} className="btn-secondary w-full">{t('common.save')}</Button>
         </form>
       </div>
     </div>

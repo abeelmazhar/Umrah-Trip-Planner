@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../../api/client';
 import useFetch from '../../hooks/useFetch';
 import Icon from '../Icon';
-import { Alert, Skeleton } from '../ui';
+import { Alert, Button, CardSkeleton, Skeleton } from '../ui';
+import useBusy from '../../hooks/useBusy';
 import { addDaysISO, daysBetween, formatDate, isoDay } from '../../utils/format';
 import { formatDistance, getPosition, mapsUrl } from '../../utils/geo';
 
@@ -42,16 +43,17 @@ export default function ZiyaratTab({ trip, setTrip, setError }) {
   const [from, setFrom] = useState(null);
   const [locError, setLocError] = useState('');
   const [notice, setNotice] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const { pending, run } = useBusy();
 
   const dayCity = days.find((item) => item.day === day)?.city;
-  const { data, loading } = useFetch(day ? '/ziyarat' : null, { params: { city, date: day } });
+  const { data, loading, error: placesError } = useFetch(day ? '/ziyarat' : null, { params: { city, date: day } });
   const routeParams = {
     city,
     places: selected.join(','),
     ...(from ? { fromLat: from.lat, fromLng: from.lng } : {}),
   };
-  const { data: route } = useFetch(selected.length ? '/ziyarat/route' : null, { params: routeParams });
+  const { data: route, loading: routeLoading } = useFetch(selected.length ? '/ziyarat/route' : null, { params: routeParams });
 
   useEffect(() => {
     const plan = (trip.ziyarat || []).find((item) => isoDay(item.day) === day && item.city === city);
@@ -82,16 +84,18 @@ export default function ZiyaratTab({ trip, setTrip, setError }) {
 
   const locate = async () => {
     setLocError('');
+    setLocating(true);
     try {
       setFrom(await getPosition());
     } catch (err) {
       setFrom(null);
       setLocError(t(err.code === 'denied' ? 'ziyarat.denied' : 'ziyarat.noLocation'));
+    } finally {
+      setLocating(false);
     }
   };
 
-  const persist = async (placeIds, planDay = day) => {
-    setSaving(true);
+  const persist = (placeIds, planDay = day) => run(placeIds ? 'save' : planDay, async () => {
     try {
       const plans = (trip.ziyarat || [])
         .filter((plan) => isoDay(plan.day) !== planDay)
@@ -107,10 +111,8 @@ export default function ZiyaratTab({ trip, setTrip, setError }) {
       setNotice('');
     } catch (err) {
       setError(errorMessage(err));
-    } finally {
-      setSaving(false);
     }
-  };
+  });
 
   const hot = (route?.stops || []).some((stop) => data?.places?.find((place) => place.id === stop.place.id)?.open?.hot);
 
@@ -149,19 +151,28 @@ export default function ZiyaratTab({ trip, setTrip, setError }) {
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-ink-muted">{from ? t('ziyarat.fromHere') : t('ziyarat.fromHaram')}</span>
         {from ? (
-          <button type="button" className="btn-secondary" onClick={() => setFrom(null)}>{t('ziyarat.useHaram')}</button>
+          <Button type="button" className="btn-secondary" onClick={() => setFrom(null)}>{t('ziyarat.useHaram')}</Button>
         ) : (
-          <button type="button" className="btn-secondary" onClick={locate}>{t('ziyarat.useHere')}</button>
+          <Button type="button" className="btn-secondary" onClick={locate} busy={locating}>{t('ziyarat.useHere')}</Button>
         )}
       </div>
       <Alert kind="warning">{locError}</Alert>
+      <Alert>{placesError}</Alert>
 
-      {loading && <Skeleton className="h-[360px] w-full" />}
+      {loading && !data && <Skeleton className="h-[360px] w-full" />}
       {data?.start && (
         <Suspense fallback={<Skeleton className="h-[360px] w-full" />}>
           <ZiyaratMap places={data.places} start={from || data.start} stops={route?.stops || []} />
         </Suspense>
       )}
+
+      {loading && !data && (
+        <div className="grid gap-3">
+          <CardSkeleton lines={2} />
+          <CardSkeleton lines={2} />
+        </div>
+      )}
+      {selected.length > 0 && routeLoading && !route && <Skeleton className="h-24 w-full" />}
 
       <div className="grid gap-3">
         {(data?.places || []).map((place) => {
@@ -224,14 +235,15 @@ export default function ZiyaratTab({ trip, setTrip, setError }) {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <button
+        <Button
           type="button"
           className="btn-primary"
-          disabled={saving || !day || city !== dayCity}
+          disabled={!day || city !== dayCity}
+          busy={pending === 'save'}
           onClick={() => persist(selected)}
         >
           {t('ziyarat.save')}
-        </button>
+        </Button>
       </div>
 
       {(trip.ziyarat || []).length > 0 && (
@@ -243,14 +255,15 @@ export default function ZiyaratTab({ trip, setTrip, setError }) {
                 {formatDate(plan.day, lang, { day: 'numeric', month: 'short' })} · {t(`cities.${plan.city}`)} · {plan.placeIds.length}
               </p>
               <button type="button" className="btn-secondary" onClick={() => pickDay(isoDay(plan.day))}>{t('ziyarat.load')}</button>
-              <button
+              <Button
                 type="button"
                 className="btn-danger"
                 aria-label={t('ziyarat.delete')}
+                busy={pending === isoDay(plan.day)}
                 onClick={() => persist(null, isoDay(plan.day))}
               >
                 <Icon name="trash" className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           ))}
         </section>

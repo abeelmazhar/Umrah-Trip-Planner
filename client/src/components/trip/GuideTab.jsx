@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../../api/client';
+import { Button, Spinner } from '../ui';
 
 const TALBIYAH_AR = 'لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ';
 const RABBANA_AR = 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ';
@@ -51,13 +52,18 @@ function Counter({ value, onChange, labelFor }) {
 export default function GuideTab({ trip, setTrip, setError }) {
   const { t } = useTranslation();
   const [ritual, setRitual] = useState(trip.ritual);
+  const [saving, setSaving] = useState(false);
+  const [acting, setActing] = useState(false);
   const queue = useRef(Promise.resolve());
+  const pending = useRef(0);
 
   // Optimistic: update the screen, then save. Requests are queued so they arrive in order.
   const save = (patch) => {
     const before = ritual;
-    const next = { ...ritual, ...patch };
-    setRitual(next);
+    if (!patch.action) setRitual({ ...ritual, ...patch });
+    if (patch.action) setActing(true);
+    pending.current += 1;
+    setSaving(true);
     queue.current = queue.current.then(() =>
       api
         .patch(`/trips/${trip._id}/ritual`, patch)
@@ -69,6 +75,13 @@ export default function GuideTab({ trip, setTrip, setError }) {
           setRitual(before);
           setError(errorMessage(err));
         })
+        .finally(() => {
+          pending.current -= 1;
+          if (pending.current === 0) {
+            setSaving(false);
+            setActing(false);
+          }
+        })
     );
   };
 
@@ -78,7 +91,7 @@ export default function GuideTab({ trip, setTrip, setError }) {
   return (
     <div className="space-y-4">
       <div className="card flex flex-wrap items-center justify-between gap-3 bg-brand-light">
-        <h2 className="text-lg font-bold text-brand">{t('guide.title')}</h2>
+        <h2 className="flex items-center gap-2 text-lg font-bold text-brand">{t('guide.title')}{saving && <Spinner />}</h2>
         {r.completedUmrahs > 0 && <p className="text-sm font-semibold text-brand">🤲 {t('guide.completed', { count: r.completedUmrahs })}</p>}
       </div>
 
@@ -120,10 +133,10 @@ export default function GuideTab({ trip, setTrip, setError }) {
       </Step>
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-gold" disabled={!(r.ihram && r.tawafRounds === 7 && r.saiRounds === 7 && r.halq)} onClick={() => save({ action: 'complete' })}>
+        <Button type="button" className="btn-gold" disabled={!(r.ihram && r.tawafRounds === 7 && r.saiRounds === 7 && r.halq)} busy={acting} onClick={() => save({ action: 'complete' })}>
           {t('guide.complete')}
-        </button>
-        <button type="button" className="btn-secondary" onClick={() => save({ action: 'reset' })}>{t('guide.reset')}</button>
+        </Button>
+        <Button type="button" className="btn-secondary" busy={acting} onClick={() => save({ action: 'reset' })}>{t('guide.reset')}</Button>
       </div>
     </div>
   );

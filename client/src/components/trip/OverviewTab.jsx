@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../../api/client';
 import MiqatCard from '../MiqatCard';
 import Icon from '../Icon';
+import { Button } from '../ui';
+import useBusy from '../../hooks/useBusy';
 import { formatDate, formatMoney, formatSAR } from '../../utils/format';
 
 import { MODE_ICON } from '../../utils/itinerary';
@@ -46,24 +48,25 @@ export function Itinerary({ stays, transfers, lang }) {
 function ShareCard({ trip, setTrip, setError }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
+  const { pending, run } = useBusy();
   const link = trip.shareToken ? `${window.location.origin}/share/${trip.shareToken}` : '';
 
-  const create = async () => {
+  const create = () => run('share', async () => {
     try {
       const res = await api.post(`/trips/${trip._id}/share`);
       setTrip({ ...trip, shareToken: res.data.shareToken });
     } catch (err) {
       setError(errorMessage(err));
     }
-  };
-  const stop = async () => {
+  });
+  const stop = () => run('stop', async () => {
     try {
       await api.delete(`/trips/${trip._id}/share`);
       setTrip({ ...trip, shareToken: undefined });
     } catch (err) {
       setError(errorMessage(err));
     }
-  };
+  });
   const copy = async () => {
     await navigator.clipboard?.writeText(link);
     setCopied(true);
@@ -81,11 +84,11 @@ function ShareCard({ trip, setTrip, setError }) {
             <button type="button" className="btn-primary !px-3" onClick={copy} aria-label={copied ? t('common.copied') : t('common.copy')} title={copied ? t('common.copied') : t('common.copy')}>
               <Icon name={copied ? 'check' : 'copy'} className="h-4 w-4" />
             </button>
-            <button type="button" className="btn-danger" onClick={stop}>{t('trip.share.stop')}</button>
+            <Button type="button" className="btn-danger" onClick={stop} busy={pending === 'stop'}>{t('trip.share.stop')}</Button>
           </div>
         </div>
       ) : (
-        <button type="button" className="btn-gold" onClick={create}>{t('trip.share.create')}</button>
+        <Button type="button" className="btn-gold" onClick={create} busy={pending === 'share'}>{t('trip.share.create')}</Button>
       )}
     </section>
   );

@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Button } from '../ui';
 
 export const STEPS = ['basics', 'itinerary', 'hotels', 'transport', 'review'];
 
@@ -23,7 +24,7 @@ export function Stepper({ step }) {
   );
 }
 
-export function WizardNav({ onBack, onNext, nextDisabled, nextLabel }) {
+export function WizardNav({ onBack, onNext, nextDisabled, nextLabel, busy = false }) {
   const { t } = useTranslation();
   return (
     <div className="mt-6 flex justify-between">
@@ -34,9 +35,9 @@ export function WizardNav({ onBack, onNext, nextDisabled, nextLabel }) {
       ) : (
         <span />
       )}
-      <button type="button" onClick={onNext} disabled={nextDisabled} className="btn-primary">
+      <Button type="button" onClick={onNext} disabled={nextDisabled} busy={busy} className="btn-primary">
         {nextLabel || t('common.next')}
-      </button>
+      </Button>
     </div>
   );
 }

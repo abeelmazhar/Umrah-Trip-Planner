@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import api from '../../api/client';
+import api, { errorMessage } from '../../api/client';
 import CrowdBadge from '../CrowdBadge';
-import { CardSkeleton } from '../ui';
+import { Alert, CardSkeleton } from '../ui';
 import { formatDate, formatHijri, isoDay, nightsBetween } from '../../utils/format';
 
 const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
@@ -20,13 +20,26 @@ export default function PrayerTab({ trip }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const [days, setDays] = useState(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
+    let live = true;
+    setDays(null);
+    setError('');
     Promise.all(
       cityDays(trip.stays).map((q) => api.get('/best-times', { params: q }).then((r) => r.data))
     )
-      .then((lists) => setDays(lists.flat()))
-      .catch(() => setDays([]));
+      .then((lists) => {
+        if (live) setDays(lists.flat());
+      })
+      .catch((err) => {
+        if (!live) return;
+        setDays([]);
+        setError(errorMessage(err));
+      });
+    return () => {
+      live = false;
+    };
   }, [trip._id, trip.stays]);
 
   if (!days) return <CardSkeleton lines={4} />;
@@ -35,6 +48,7 @@ export default function PrayerTab({ trip }) {
     <section className="card">
       <h2 className="text-lg font-bold">{t('prayer.title')}</h2>
       <p className="mb-4 text-xs text-ink-muted">{t('prayer.method')}</p>
+      <Alert>{error}</Alert>
       <div className="space-y-3">
         {days.map((d) => {
           const best = d.windows.find((w) => w.key === d.best);

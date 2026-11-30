@@ -1,15 +1,16 @@
 import { useTranslation } from 'react-i18next';
-import { CardSkeleton, OptionButton } from '../ui';
+import { Alert, CardSkeleton, OptionButton } from '../ui';
 import { WizardNav } from './common';
 import { formatDate, formatSAR, nightsBetween } from '../../utils/format';
 
 /** Step 3: one hotel per stay, filtered to that stay's city. */
-export default function HotelsStep({ form, update, hotels, onBack, onNext }) {
+export default function HotelsStep({ form, update, hotels, hotelsError, onBack, onNext }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const rooms = Math.ceil(form.people / 2);
   const choose = (i, hotelId) => update({ stays: form.stays.map((s, j) => (j === i ? { ...s, hotelId } : s)) });
 
+  if (hotelsError) return <Alert>{hotelsError}</Alert>;
   if (!hotels) return <CardSkeleton lines={4} />;
 
   return (

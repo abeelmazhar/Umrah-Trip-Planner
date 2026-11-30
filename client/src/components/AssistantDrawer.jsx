@@ -4,7 +4,7 @@ import api, { errorMessage } from '../api/client';
 import useFetch from '../hooks/useFetch';
 import useAssistantChat from '../hooks/useAssistantChat';
 import { useAssistantDrawer } from '../context/AssistantDrawerContext';
-import { Alert, CardSkeleton } from './ui';
+import { Alert, CardSkeleton, Spinner } from './ui';
 import Icon from './Icon';
 import { formatDate } from '../utils/format';
 
@@ -28,6 +28,7 @@ export default function AssistantDrawer() {
   const [input, setInput] = useState('');
   const [votes, setVotes] = useState({});
   const [voteError, setVoteError] = useState('');
+  const [clearing, setClearing] = useState(false);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
   const chat = useAssistantChat(open ? tripId : undefined, i18n.resolvedLanguage || i18n.language);
@@ -63,6 +64,15 @@ export default function AssistantDrawer() {
   const chooseTrip = (id) => {
     setTripId(id);
     setVotes({});
+  };
+
+  const wipe = async () => {
+    setClearing(true);
+    try {
+      await clear();
+    } finally {
+      setClearing(false);
+    }
   };
 
   const rate = async (messageIndex, rating) => {
@@ -129,12 +139,12 @@ export default function AssistantDrawer() {
           <button
             type="button"
             className="rounded-full p-2 text-white/90 hover:bg-white/10 disabled:opacity-40"
-            onClick={clear}
-            disabled={streaming || messages.length === 0}
+            onClick={wipe}
+            disabled={streaming || clearing || messages.length === 0}
             aria-label={t('assistant.clear')}
             title={t('assistant.clear')}
           >
-            <Icon name="trash" className="h-4 w-4" />
+            {clearing ? <Spinner className="h-4 w-4" /> : <Icon name="trash" className="h-4 w-4" />}
           </button>
           <button type="button" className="rounded-full p-2 text-white/90 hover:bg-white/10" onClick={closeDrawer} aria-label={t('assistant.close')} title={t('assistant.close')}>
             <Icon name="close" />
@@ -148,6 +158,7 @@ export default function AssistantDrawer() {
               id="assistant-trip"
               className="w-full bg-transparent text-sm font-medium text-ink outline-none"
               value={tripId || ''}
+              disabled={tripsLoading}
               onChange={(event) => chooseTrip(event.target.value)}
             >
               <option value="">{t('assistant.noTrip')}</option>

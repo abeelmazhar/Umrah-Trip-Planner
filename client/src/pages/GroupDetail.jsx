@@ -3,7 +3,8 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../api/client';
 import useFetch from '../hooks/useFetch';
-import { Alert, Loading, Section } from '../components/ui';
+import { Alert, Button, Loading, Section } from '../components/ui';
+import useBusy from '../hooks/useBusy';
 import Tabs from '../components/Tabs';
 import Icon from '../components/Icon';
 import QrCode from '../components/group/QrCode';
@@ -18,6 +19,7 @@ const REFRESH_MS = 20000; // members' live locations
 function InviteCard({ group, setGroup, setError }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
+  const { pending, run } = useBusy();
   const link = `${window.location.origin}/join/${group.code}`;
 
   const copy = async () => {
@@ -25,14 +27,16 @@ function InviteCard({ group, setGroup, setError }) {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-  const newCode = async () => {
+  const newCode = () => {
     if (!window.confirm(t('groups.newCodeConfirm'))) return;
-    try {
-      const { data } = await api.post(`/groups/${group._id}/code`);
-      setGroup((g) => ({ ...g, code: data.code }));
-    } catch (err) {
-      setError(errorMessage(err));
-    }
+    run('code', async () => {
+      try {
+        const { data } = await api.post(`/groups/${group._id}/code`);
+        setGroup((g) => ({ ...g, code: data.code }));
+      } catch (err) {
+        setError(errorMessage(err));
+      }
+    });
   };
 
   return (
@@ -46,7 +50,7 @@ function InviteCard({ group, setGroup, setError }) {
             <button type="button" className="btn-primary !px-3 !py-1" onClick={copy} aria-label={copied ? t('common.copied') : t('groups.copyLink')} title={copied ? t('common.copied') : t('groups.copyLink')}>
               <Icon name={copied ? 'check' : 'copy'} className="h-4 w-4" />
             </button>
-            {group.isLeader && <button type="button" className="btn-secondary !py-1" onClick={newCode}>{t('groups.newCode')}</button>}
+            {group.isLeader && <Button type="button" className="btn-secondary !py-1" onClick={newCode} busy={pending === 'code'}>{t('groups.newCode')}</Button>}
           </div>
         </div>
       </div>

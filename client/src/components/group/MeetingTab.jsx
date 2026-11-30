@@ -3,26 +3,30 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../../api/client';
 import usePushNotifications from '../../hooks/usePushNotifications';
-import { Field, Section } from '../ui';
+import { Button, Field, Section } from '../ui';
 import Icon from '../Icon';
+import useBusy from '../../hooks/useBusy';
 
 function MeetingForm({ groupId, onSaved, onError }) {
   const { t } = useTranslation();
   const empty = { title: '', place: '', time: '', note: '' };
   const [form, setForm] = useState(empty);
+  const { pending, run } = useBusy();
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
-  const submit = async (e) => {
+  const submit = (e) => {
     e.preventDefault();
-    try {
-      // datetime-local has no time zone: convert from the phone's local time to ISO.
-      const time = form.time ? new Date(form.time).toISOString() : undefined;
-      const res = await api.post(`/groups/${groupId}/meeting-points`, { ...form, time });
-      onSaved(res.data);
-      setForm(empty);
-    } catch (err) {
-      onError(errorMessage(err));
-    }
+    run('add', async () => {
+      try {
+        // datetime-local has no time zone: convert from the phone's local time to ISO.
+        const time = form.time ? new Date(form.time).toISOString() : undefined;
+        const res = await api.post(`/groups/${groupId}/meeting-points`, { ...form, time });
+        onSaved(res.data);
+        setForm(empty);
+      } catch (err) {
+        onError(errorMessage(err));
+      }
+    });
   };
 
   return (
@@ -39,7 +43,7 @@ function MeetingForm({ groupId, onSaved, onError }) {
       <Field id="m-note" label={t('groups.meeting.note')} optional>
         <input id="m-note" maxLength={200} className="input" value={form.note} onChange={set('note')} />
       </Field>
-      <button type="submit" className="btn-primary w-full">{t('groups.meeting.add')}</button>
+      <Button type="submit" busy={pending === 'add'} className="btn-primary w-full">{t('groups.meeting.add')}</Button>
     </form>
   );
 }
@@ -47,18 +51,19 @@ function MeetingForm({ groupId, onSaved, onError }) {
 export default function MeetingTab({ group, setGroup, setError }) {
   const { t, i18n } = useTranslation();
   const { subscribed } = usePushNotifications();
+  const { pending, run } = useBusy();
   const fmt = (d) =>
     new Intl.DateTimeFormat(i18n.language === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', {
       weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
     }).format(new Date(d));
 
-  const remove = async (id) => {
+  const remove = (id) => run(id, async () => {
     try {
       setGroup((await api.delete(`/groups/${group._id}/meeting-points/${id}`)).data);
     } catch (err) {
       setError(errorMessage(err));
     }
-  };
+  });
 
   return (
     <div className="grid gap-5 lg:grid-cols-5">
@@ -84,9 +89,9 @@ export default function MeetingTab({ group, setGroup, setError }) {
                   )}
                 </div>
                 {group.isLeader && (
-                  <button type="button" className="rounded-lg p-1.5 text-red-700 hover:bg-red-50" onClick={() => remove(p._id)} aria-label={t('common.delete')} title={t('common.delete')}>
+                  <Button type="button" className="rounded-lg p-1.5 text-red-700 hover:bg-red-50" busy={pending === p._id} onClick={() => remove(p._id)} aria-label={t('common.delete')} title={t('common.delete')}>
                     <Icon name="trash" className="h-4 w-4" />
-                  </button>
+                  </Button>
                 )}
               </li>
             );

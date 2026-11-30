@@ -16,6 +16,21 @@ export function Alert({ kind = 'error', children, className = '' }) {
   );
 }
 
+/** Small spinner for a button that is waiting on a request. */
+export function Spinner({ className = 'h-4 w-4' }) {
+  return <span className={`inline-block shrink-0 animate-spin rounded-full border-2 border-current border-e-transparent ${className}`} aria-hidden="true" />;
+}
+
+/** Button that disables itself and shows a spinner while `busy`. */
+export function Button({ busy = false, children, className = 'btn-primary', disabled, type = 'button', ...props }) {
+  return (
+    <button type={type} className={className} disabled={disabled || busy} aria-busy={busy || undefined} {...props}>
+      {busy && <Spinner />}
+      {children}
+    </button>
+  );
+}
+
 /** Grey block used while a first fetch is in flight. */
 export function Skeleton({ className = '' }) {
   return <div className={`animate-pulse rounded-lg bg-brand/10 ${className}`} />;

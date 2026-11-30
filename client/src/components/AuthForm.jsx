@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { errorMessage } from '../api/client';
-import { Alert, Field } from './ui';
+import { Alert, Button, Field } from './ui';
 
 /**
  * Shared login / register card.
@@ -47,9 +47,7 @@ export default function AuthForm({ mode, fields, onSubmit }) {
             </Field>
           ))}
           <Alert>{error}</Alert>
-          <button type="submit" disabled={busy} className="btn-primary w-full">
-            {busy ? t('common.loading') : t(`auth.${mode}Button`)}
-          </button>
+          <Button type="submit" busy={busy} className="btn-primary w-full">{t(`auth.${mode}Button`)}</Button>
         </form>
         <p className="mt-4 text-center text-sm text-ink-muted">
           {t(isLogin ? 'auth.noAccount' : 'auth.haveAccount')}{' '}

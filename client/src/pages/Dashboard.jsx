@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../api/client';
 import useFetch from '../hooks/useFetch';
-import { Alert, Loading } from '../components/ui';
+import { Alert, Button, Loading } from '../components/ui';
+import useBusy from '../hooks/useBusy';
 import Icon from '../components/Icon';
 import { useAuth } from '../context/AuthContext';
 import { daysUntil, formatDate, formatMoney, formatSAR } from '../utils/format';
@@ -39,17 +40,19 @@ export default function Dashboard() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const { data: trips, setData: setTrips, error, setError, loading } = useFetch('/trips');
+  const { pending, run } = useBusy();
   const lang = i18n.language;
 
-
-  const remove = async (id) => {
+  const remove = (id) => {
     if (!window.confirm(t('dashboard.confirmDelete'))) return;
-    try {
-      await api.delete(`/trips/${id}`);
-      setTrips((list) => list.filter((trip) => trip._id !== id));
-    } catch (err) {
-      setError(errorMessage(err, t('common.error')));
-    }
+    run(id, async () => {
+      try {
+        await api.delete(`/trips/${id}`);
+        setTrips((list) => list.filter((trip) => trip._id !== id));
+      } catch (err) {
+        setError(errorMessage(err, t('common.error')));
+      }
+    });
   };
 
   return (
@@ -126,9 +129,9 @@ export default function Dashboard() {
               </div>
               <div className="mt-auto flex gap-2">
                 <Link to={`/trips/${trip._id}`} className="btn-secondary flex-1">{t('dashboard.view')}</Link>
-                <button type="button" onClick={() => remove(trip._id)} className="btn-danger !px-3" aria-label={t('common.delete')} title={t('common.delete')}>
+                <Button type="button" busy={pending === trip._id} onClick={() => remove(trip._id)} className="btn-danger !px-3" aria-label={t('common.delete')} title={t('common.delete')}>
                   <Icon name="trash" className="h-4 w-4" />
-                </button>
+                </Button>
               </div>
             </li>
           );

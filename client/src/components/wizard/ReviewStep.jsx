@@ -105,7 +105,7 @@ export default function ReviewStep({ form, onBack }) {
           <MiqatCard miqat={quote.miqat} />
         </>
       )}
-      <WizardNav onBack={onBack} onNext={save} nextDisabled={!quote || saving} nextLabel={saving ? t('common.loading') : t('wizard.confirm')} />
+      <WizardNav onBack={onBack} onNext={save} nextDisabled={!quote} busy={saving} nextLabel={t('wizard.confirm')} />
     </div>
   );
 }

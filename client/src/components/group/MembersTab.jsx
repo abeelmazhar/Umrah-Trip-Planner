@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { Alert, Section } from '../ui';
+import { Alert, Button, Section } from '../ui';
 import useLocationSharing from '../../hooks/useLocationSharing';
 import { distanceMeters, formatDistance, mapsUrl, timeAgo } from '../../utils/geo';
 
 const SHARE_MINUTES = [15, 30, 60, 120];
 
 function LocationControl({ sharing, t, lang }) {
-  const { active, until, start, stop, error } = sharing;
+  const { active, until, start, stop, error, busy } = sharing;
   const errorText = error.startsWith('geo:') ? t(error === 'geo:denied' ? 'groups.geoDenied' : 'groups.geoUnavailable') : error;
   return (
     <Section title={`📍 ${t('groups.shareTitle')}`}>
@@ -16,14 +16,14 @@ function LocationControl({ sharing, t, lang }) {
           <span className="rounded-full bg-brand-light px-3 py-1 text-sm font-semibold text-brand">
             {t('groups.sharingUntil', { time: until.toLocaleTimeString(lang === 'ar' ? 'ar-SA-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) })}
           </span>
-          <button type="button" className="btn-danger" onClick={stop}>{t('groups.stopSharing')}</button>
+          <Button type="button" className="btn-danger" onClick={stop} busy={busy === 'stop'}>{t('groups.stopSharing')}</Button>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
           {SHARE_MINUTES.map((m) => (
-            <button key={m} type="button" className="btn-secondary" onClick={() => start(m)}>
+            <Button key={m} type="button" className="btn-secondary" onClick={() => start(m)} busy={busy === m} disabled={busy != null}>
               {t('groups.shareFor', { minutes: m })}
-            </button>
+            </Button>
           ))}
         </div>
       )}

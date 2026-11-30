@@ -1,20 +1,26 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../../api/client';
 
 export default function ChecklistTab({ trip, setTrip, setError }) {
   const { t } = useTranslation();
+  const [pending, setPending] = useState(null);
   const done = trip.checklist.filter((i) => i.done).length;
 
   const toggle = async (item) => {
+    if (pending) return;
     const next = !item.done;
     const apply = (value) =>
       setTrip((tr) => ({ ...tr, checklist: tr.checklist.map((i) => (i._id === item._id ? { ...i, done: value } : i)) }));
-    apply(next); // optimistic
+    setPending(item._id);
+    apply(next);
     try {
       await api.patch(`/trips/${trip._id}/checklist/${item._id}`, { done: next });
     } catch (err) {
       apply(!next);
       setError(errorMessage(err));
+    } finally {
+      setPending(null);
     }
   };
 
@@ -28,7 +34,7 @@ export default function ChecklistTab({ trip, setTrip, setError }) {
         {trip.checklist.map((item) => (
           <li key={item._id}>
             <label className="flex cursor-pointer items-start gap-3 rounded-lg p-2 hover:bg-brand-light">
-              <input type="checkbox" checked={item.done} onChange={() => toggle(item)} className="mt-0.5 h-4 w-4 accent-brand" />
+              <input type="checkbox" checked={item.done} disabled={pending === item._id} onChange={() => toggle(item)} className="mt-0.5 h-4 w-4 accent-brand disabled:opacity-50" />
               <span className={item.done ? 'text-ink-muted line-through' : ''}>{t(`checklist.${item.title}`, { defaultValue: item.title })}</span>
             </label>
           </li>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useMeta from '../hooks/useMeta';
 import useFetch from '../hooks/useFetch';
-import { CardSkeleton } from '../components/ui';
+import { Alert, CardSkeleton } from '../components/ui';
 import { Stepper } from '../components/wizard/common';
 import BasicsStep from '../components/wizard/BasicsStep';
 import ItineraryStep from '../components/wizard/ItineraryStep';
@@ -27,8 +27,8 @@ const INITIAL_FORM = {
 /** 5-step wizard. All answers live in one state object here, so "Back" never loses anything. */
 export default function NewTrip() {
   const { t } = useTranslation();
-  const meta = useMeta();
-  const { data: hotels } = useFetch('/hotels');
+  const { data: meta, error: metaError } = useMeta();
+  const { data: hotels, error: hotelsError } = useFetch('/hotels');
   const [step, setStep] = useState(0);
   const [form, setForm] = useState(INITIAL_FORM);
 
@@ -44,17 +44,19 @@ export default function NewTrip() {
       <h1 className="mb-4 text-2xl font-bold text-brand sm:text-3xl">{t('wizard.title')}</h1>
       <div className="card">
         <Stepper step={step} />
+        {metaError && <Alert>{metaError}</Alert>}
         {meta ? (
           <Step
             form={form}
             update={update}
             meta={meta}
             hotels={hotels}
+            hotelsError={hotelsError}
             onBack={step > 0 ? go(step - 1) : undefined}
             onNext={step < STEP_COMPONENTS.length - 1 ? go(step + 1) : undefined}
           />
         ) : (
-          <CardSkeleton lines={4} />
+          !metaError && <CardSkeleton lines={4} />
         )}
       </div>
     </div>

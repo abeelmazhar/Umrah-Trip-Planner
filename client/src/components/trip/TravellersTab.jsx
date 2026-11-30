@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../../api/client';
 import { isoDay } from '../../utils/format';
 import Icon from '../Icon';
+import { Button } from '../ui';
 
 const blank = () => ({ name: '', gender: 'male', passportExpiry: '', meningitisVaccine: false });
 
@@ -91,8 +92,8 @@ export default function TravellersTab({ trip, setTrip, setError }) {
       })}
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-secondary" disabled={list.length >= 50} onClick={() => setList([...list, blank()])}><Icon name="plus" className="h-4 w-4" />{t('travellers.add')}</button>
-        <button type="submit" className="btn-primary" disabled={saving}>{saving ? t('common.loading') : saved ? `✓ ${t('common.saved')}` : t('common.save')}</button>
+        <button type="button" className="btn-secondary" disabled={list.length >= 50 || saving} onClick={() => setList([...list, blank()])}><Icon name="plus" className="h-4 w-4" />{t('travellers.add')}</button>
+        <Button type="submit" busy={saving} className="btn-primary">{saved && !saving ? `✓ ${t('common.saved')}` : t('common.save')}</Button>
       </div>
     </form>
   );

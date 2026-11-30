@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api, { errorMessage } from '../api/client';
 import useFetch from '../hooks/useFetch';
-import { Alert, Field, Loading, Section } from '../components/ui';
+import { Alert, Button, Field, Loading, Section } from '../components/ui';
+import useBusy from '../hooks/useBusy';
 import { formatDate } from '../utils/format';
 
 function CreateGroupForm({ trips }) {
@@ -11,16 +12,19 @@ function CreateGroupForm({ trips }) {
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', leaderPhone: '', tripId: '' });
   const [error, setError] = useState('');
+  const { pending, run } = useBusy();
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
-  const submit = async (e) => {
+  const submit = (e) => {
     e.preventDefault();
-    try {
-      const res = await api.post('/groups', { ...form, tripId: form.tripId || undefined });
-      navigate(`/groups/${res.data._id}?tab=members`);
-    } catch (err) {
-      setError(errorMessage(err));
-    }
+    run('create', async () => {
+      try {
+        const res = await api.post('/groups', { ...form, tripId: form.tripId || undefined });
+        navigate(`/groups/${res.data._id}?tab=members`);
+      } catch (err) {
+        setError(errorMessage(err));
+      }
+    });
   };
 
   return (
@@ -42,7 +46,7 @@ function CreateGroupForm({ trips }) {
         </select>
       </Field>
       <Alert>{error}</Alert>
-      <button type="submit" className="btn-primary w-full">{t('groups.create')}</button>
+      <Button type="submit" busy={pending === 'create'} className="btn-primary w-full">{t('groups.create')}</Button>
     </form>
   );
 }

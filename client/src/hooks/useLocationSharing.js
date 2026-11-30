@@ -14,13 +14,18 @@ const SEND_EVERY_MS = 30000;
 export default function useLocationSharing(groupId, initialUntil, onChange) {
   const [until, setUntil] = useState(initialUntil ? new Date(initialUntil) : null);
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(null);
   const [myPosition, setMyPosition] = useState(null);
   const lastSent = useRef(0);
+  const lock = useRef(false);
   const active = Boolean(until && until > new Date());
 
   const start = useCallback(
     async (minutes) => {
+      if (lock.current) return;
+      lock.current = true;
       setError('');
+      setBusy(minutes);
       try {
         const pos = await getPosition();
         setMyPosition(pos);
@@ -30,18 +35,27 @@ export default function useLocationSharing(groupId, initialUntil, onChange) {
         onChange?.();
       } catch (err) {
         setError(err.code ? `geo:${err.code}` : errorMessage(err));
+      } finally {
+        lock.current = false;
+        setBusy(null);
       }
     },
     [groupId, onChange]
   );
 
   const stop = useCallback(async () => {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy('stop');
     setUntil(null);
     try {
       await api.delete(`/groups/${groupId}/location`);
       onChange?.();
     } catch (err) {
       setError(errorMessage(err));
+    } finally {
+      lock.current = false;
+      setBusy(null);
     }
   }, [groupId, onChange]);
 
@@ -68,5 +82,5 @@ export default function useLocationSharing(groupId, initialUntil, onChange) {
     };
   }, [active, groupId, until]);
 
-  return { active, until, start, stop, error, myPosition };
+  return { active, until, start, stop, error, myPosition, busy };
 }
