@@ -116,17 +116,11 @@
   <div class="kicker">At a glance</div>
   <h2>One app for the whole Umrah journey</h2>
   <p class="lead">Pilgrims usually plan Umrah across many apps and chat groups: hotels in one place, prayer times in another, the group's meeting point in a message that is easy to miss. Umrah Trip Planner brings planning, worship tools and group safety into one bilingual app, and it is live today.</p>
-  <div class="stats">
-    <div class="stat"><b>13</b><span>feature areas, all live</span></div>
-    <div class="stat"><b>2</b><span>languages, with full Arabic right-to-left layout</span></div>
-    <div class="stat"><b>160</b><span>automated tests (124 unit + 36 integration), all passing</span></div>
-    <div class="stat"><b>0 SAR</b><span>monthly hosting: Vercel + MongoDB Atlas free tiers</span></div>
-  </div>
   <h3>Who it is for</h3>
   <ul class="points">
     <li><b>Pilgrims and families</b> planning a Makkah + Madinah trip and performing Umrah for the first time.</li>
     <li><b>Group leaders</b> who need to keep elderly parents and large families together in the crowds at the Haram.</li>
-    <li><b>Umrah companies</b> (next phase): a leader dashboard and a full booking platform, described in the roadmap.</li>
+    <li><b>Umrah operators</b> (next phase): online booking with document checks and visa tracking, and an admin panel for their team, described in the roadmap.</li>
   </ul>
   <h3>Technology</h3>
   <table class="grid">
@@ -151,7 +145,8 @@
     <div><span>Smart reminders and AI assistant</span><span>11</span></div>
     <div><span>Arabic, checklist and engineering</span><span>12</span></div>
     <div><span>Roadmap: what comes next</span><span>13</span></div>
-    <div><span>The full Umrah platform</span><span>14</span></div>
+    <div><span>Booking and visa platform</span><span>14</span></div>
+    <div><span>Built today, ready to reuse</span><span>15</span></div>
   </div>
   <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>2</span></div>
 </section>
@@ -350,52 +345,78 @@
 <section class="page">
   <div class="runner"><span><b>Umrah Trip Planner</b> · Roadmap</span><span>What comes next</span></div>
   <div class="kicker">Roadmap</div>
-  <h2>What comes next</h2>
-  <p class="lead">The app already covers a pilgrim's own trip. The next steps make it work without a connection, make it useful for Umrah companies, bring it to the phone as a native app, and finally let pilgrims arrange their whole Umrah from home.</p>
-  <div class="phase"><div class="num">1</div><div class="body"><span class="when">Next</span><h3>Offline mode</h3>
-    <p>Mobile data is often weak or very slow inside the Haram, especially at peak times. The app will save the trip, the lost-pilgrim card, meeting points, prayer times and the Umrah guide on the phone, so they open without a connection.</p>
-    <ul class="points"><li>Tawaf and Sa'i round counts save offline and sync when the phone is back online.</li><li>Builds on the existing service worker, with browser storage (IndexedDB).</li></ul></div></div>
-  <div class="phase"><div class="num">2</div><div class="body"><span class="when">Next</span><h3>Group leader dashboard with QR attendance</h3>
-    <p>Umrah companies move groups of 40 to 200 people. A leader view turns the app from a personal tool into something a company can run its groups on:</p>
-    <ul class="points"><li>Add members from a spreadsheet (CSV).</li><li>Check everyone onto the bus by scanning each person's lost-card QR code, and see straight away who is missing.</li><li>Send one announcement to the whole group as a push notification.</li><li>See who has finished Tawaf and Sa'i.</li></ul></div></div>
-  <div class="phase"><div class="num">3</div><div class="body"><span class="when">Then</span><h3>Mobile app for iOS and Android</h3>
-    <p>A native app built with React Native and Expo, using the same backend API, so pilgrims can install it from the App Store and Google Play.</p>
-    <ul class="points"><li>Native push notifications and a camera QR scanner for group check-in.</li><li>Offline-first by design, with the lost-pilgrim card always one tap away.</li></ul></div></div>
-  <div class="phase"><div class="num">4</div><div class="body"><span class="when">Later</span><h3>The full Umrah platform, from home</h3>
-    <p>One place where a pilgrim uploads their documents, gets their Umrah visa approved and has all hotel bookings confirmed, without visiting an agent. Described on the next page.</p></div></div>
+  <h2>From trip planner to a full Umrah &amp; visa platform</h2>
+  <p class="lead">The app already covers the pilgrim's journey once they are booked. The next step adds what comes before: choosing a package, sending documents, getting a fast, pre-checked visa application, and confirmed hotels. The tools that are already built then serve the operator's team in Makkah and Madinah.</p>
+  <div class="phase"><div class="num">1</div><div class="body"><span class="when">First</span><h3>Online booking with documents and visa tracking</h3>
+    <p>Fixed 3★ / 4★ / 5★ packages with clear prices, online document upload with automatic checks, visa status tracking, hotels confirmed through Nusuk Masar, payment in PKR, booking through WhatsApp, and Urdu. Described on the next page.</p></div></div>
+  <div class="phase"><div class="num">2</div><div class="body"><span class="when">Next</span><h3>Operator admin panel and group leader tools</h3>
+    <p>One panel for the operations team to track every booking and visa file, allocate rooms, buses and groups, and reconcile payments with supplier costs. Group leaders and Muallims get QR check-in for the bus, group announcements and Tawaf/Sa'i progress. Later, other agents can use it as a white-label (B2B) product.</p></div></div>
+  <div class="phase"><div class="num">3</div><div class="body"><span class="when">Then</span><h3>Offline mode</h3>
+    <p>Mobile data is often weak or very slow inside the Haram, especially at peak times. The trip, lost-pilgrim card, meeting points, prayer times and Umrah guide will open without a connection. Tawaf and Sa'i counts save offline and sync when the phone is back online, using the existing service worker and browser storage (IndexedDB).</p></div></div>
+  <div class="phase"><div class="num">4</div><div class="body"><span class="when">Then</span><h3>Mobile app for iOS and Android</h3>
+    <p>A native app built with React Native and Expo on the same backend API, published on the App Store and Google Play, with native push notifications, a camera QR scanner for group check-in, and the lost-pilgrim card always one tap away.</p></div></div>
   <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>13</span></div>
 </section>
 
-<!-- 14. Platform vision -->
+<!-- 14. Booking and visa platform -->
 <section class="page">
-  <div class="runner"><span><b>Umrah Trip Planner</b> · Roadmap</span><span>The full Umrah platform</span></div>
-  <div class="kicker">Roadmap · Phase 4</div>
-  <h2>Arrange the whole Umrah from home</h2>
-  <p class="lead">Today a pilgrim collects documents, applies for a visa through an agent and books hotels separately. The platform will join these steps into one flow that starts at home and continues into the trip planner they already use.</p>
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Roadmap</span><span>Booking and visa platform</span></div>
+  <div class="kicker">Roadmap · Phase 1</div>
+  <h2>Book Umrah from home, with a faster visa</h2>
+  <p class="lead">Today a pilgrim books flights, hotel, transport and visa separately, often by phone or WhatsApp, and does not know when the visa will be ready. The platform joins these steps into one booking, and every visa file is checked before it is submitted, which means fewer rejections and faster turnaround.</p>
   <div class="flow">
-    <div class="step"><b>1. Upload documents</b><span>Passport, photo, vaccine certificate, stored encrypted</span></div>
+    <div class="step"><b>1. Choose a package</b><span>3★ / 4★ / 5★ with flights, hotel, transport and ziyarat, at fixed prices</span></div>
     <div class="arrow">›</div>
-    <div class="step"><b>2. Visa approval</b><span>Application through licensed Umrah operators and official channels</span></div>
+    <div class="step"><b>2. Upload documents</b><span>Passport, photo and vaccine certificate, checked automatically</span></div>
     <div class="arrow">›</div>
-    <div class="step"><b>3. Hotel bookings</b><span>Makkah and Madinah hotels and transport, confirmed in one place</span></div>
+    <div class="step"><b>3. Visa file</b><span>Sent to the licensed visa partner and tracked step by step</span></div>
     <div class="arrow">›</div>
-    <div class="step"><b>4. Ready to travel</b><span>Everything lands in the trip planner, reminders and group mode</span></div>
+    <div class="step"><b>4. Hotel confirmed</b><span>Booked through Nusuk Masar, linked to the visa</span></div>
+    <div class="arrow">›</div>
+    <div class="step"><b>5. Ready to travel</b><span>Visa, hotel and itinerary delivered together in the app</span></div>
   </div>
   <h3>What it includes</h3>
   <ul class="points">
-    <li><b>Document upload and checks:</b> the app checks passport validity, photo requirements and vaccine certificates before anything is submitted, using the same rules as today's document checks.</li>
-    <li><b>Visa status tracking:</b> one screen shows every traveller's application, from submitted to approved, with notifications at each step.</li>
-    <li><b>Hotel and transport booking:</b> rooms near the Haram and the Haramain train, with the total cost in SAR and the home currency, as in today's planner.</li>
-    <li><b>Payments</b> in one checkout, with clear receipts for the family.</li>
-    <li><b>For companies:</b> Umrah operators manage their pilgrims' applications and bookings from the group leader dashboard.</li>
+    <li><b>Package comparison:</b> 3★, 4★ and 5★ packages side by side, with fixed, published prices in PKR.</li>
+    <li><b>Document upload and checks:</b> passport validity (already built: 6 months after arrival), photo requirements and vaccine certificate are checked before the file goes to the visa partner, so errors are caught early.</li>
+    <li><b>Visa status tracking:</b> each traveller's file from "documents received" to "visa issued", with the time spent at each step and a notification at every change, so turnaround can be measured and shown to customers.</li>
+    <li><b>Hotels through Nusuk Masar:</b> rooms are confirmed through the operator's registered partner on Saudi Arabia's official hotel platform, linked to the visa.</li>
+    <li><b>Payments in PKR:</b> JazzCash, Easypaisa, bank transfer and cards, with receipts for the family.</li>
+    <li><b>WhatsApp Business booking</b> alongside the website, since most Pakistani pilgrims book through WhatsApp.</li>
+    <li><b>Urdu</b> as a third language. Right-to-left support for Arabic is already built, so Urdu can reuse it.</li>
   </ul>
-  <div class="note"><b>Built for trust:</b> visa applications go only through licensed Umrah operators and official Saudi channels. Personal documents are encrypted and handled in line with Saudi Arabia's Personal Data Protection Law (PDPL).</div>
+  <div class="note"><b>Built for trust:</b> visa files go only to licensed partners through official channels; the app checks and tracks them, and never promises an approval. Personal documents are encrypted, and access is limited to the staff who process them.</div>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>14</span></div>
+</section>
+
+<!-- 15. What is ready + closing -->
+<section class="page">
+  <div class="runner"><span><b>Umrah Trip Planner</b> · Roadmap</span><span>Built today, ready to reuse</span></div>
+  <div class="kicker">Roadmap · Phase 2 and what is ready</div>
+  <h2>Much of the platform is already built</h2>
+  <p class="lead">The booking platform is new, but most of what a pilgrim and an operator need after booking already works in the live app. It can be reused straight away.</p>
+  <table class="grid">
+    <tr><th>What an operator needs</th><th>Already in the live app</th></tr>
+    <tr><td>Pakistan → Saudi trips</td><td>Costs in PKR, the correct miqat for Pakistan (Yalamlam) or Madinah first (Dhul Hulayfah), and the Haramain train between cities</td></tr>
+    <tr><td>Document checks</td><td>Passport valid 6 months after arrival, and meningitis vaccine, checked for every traveller</td></tr>
+    <tr><td>Group leaders and Muallims</td><td>Groups with join codes, meeting points, opt-in live location and a call button</td></tr>
+    <tr><td>Pilgrim safety</td><td>Bilingual lost-pilgrim card with QR code for Haram security and taxi drivers</td></tr>
+    <tr><td>Pre-trip and on-trip support</td><td>Reminders for meetings, trains, check-out, passport and Nusuk permit; the AI assistant for practical questions</td></tr>
+    <tr><td>Ziyarat</td><td>Ziyarat planner with map, opening status and route</td></tr>
+  </table>
+  <h3>Operator admin panel (Phase 2)</h3>
+  <ul class="points">
+    <li><b>Tracking:</b> every booking, payment and visa file in one list, with filters for anything late or missing.</li>
+    <li><b>Allocation:</b> assign pilgrims to rooms, buses, flights and group leaders.</li>
+    <li><b>Reconciliation:</b> payments received against supplier costs, per booking and per package.</li>
+    <li><b>Group tools:</b> add members from a spreadsheet (CSV), QR check-in for the bus showing who is missing, one announcement to the whole group, and Tawaf/Sa'i progress.</li>
+  </ul>
   <div class="closing">
     <h3>Thank you</h3>
-    <p>Umrah Trip Planner is live and open to try. I would be glad to walk you through the code, the architecture and the roadmap.</p>
+    <p>Umrah Trip Planner is live and open to try. I would be glad to walk you through the code, the architecture and how it can grow into your booking and visa platform.</p>
     <p><b>Muhammad Abeel Mazhar</b> · Full-Stack MERN Developer<br>Live demo: umrah-trip-planner.vercel.app · Code: github.com/abeelmazhar/Umrah-Trip-Planner</p>
   </div>
-  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>14</span></div>
+  <div class="folio"><span>Muhammad Abeel Mazhar · Full-Stack MERN Developer</span><span>15</span></div>
 </section>
 
 </body>
