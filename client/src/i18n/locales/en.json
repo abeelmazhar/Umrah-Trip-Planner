@@ -67,6 +67,13 @@
     "umrahsDone_one": "{{count}} Umrah completed",
     "umrahsDone_other": "{{count}} Umrahs completed",
     "features": {
+      "title": "What you can plan",
+      "itinerary": "Makkah and Madinah hotels, dates, and the journey between them",
+      "prayer": "Prayer times and the quietest window for Tawaf",
+      "guide": "Umrah steps with Tawaf and Sa'i counters",
+      "budget": "A budget and expense tracker in your currency",
+      "docs": "Passport and vaccine checks for every traveller",
+      "share": "A read-only link so family can see the plan",
       "group": "Group mode: lost-pilgrim card, meeting points and live location"
     }
   },
