@@ -62,24 +62,28 @@ export default function TravellersTab({ trip, setTrip, setError }) {
       {list.map((x, i) => {
         const mine = issues.filter((is) => is.traveller === i);
         return (
-          <fieldset key={i} className="space-y-2 rounded-xl p-3 ring-1 ring-brand/15">
-            <div className="grid gap-2 sm:grid-cols-12">
-              <input aria-label={t('travellers.name')} placeholder={t('travellers.name')} maxLength={80} className="input sm:col-span-4" value={x.name} onChange={(e) => set(i, { name: e.target.value })} />
-              <select aria-label={t('travellers.gender')} className="input sm:col-span-2" value={x.gender} onChange={(e) => set(i, { gender: e.target.value })}>
-                <option value="male">{t('travellers.male')}</option>
-                <option value="female">{t('travellers.female')}</option>
-              </select>
-              <label className="flex items-center gap-2 text-sm sm:col-span-3">
-                <span className="whitespace-nowrap text-ink-muted">{t('travellers.passportExpiry')}</span>
-                <input type="date" className="input" value={x.passportExpiry} onChange={(e) => set(i, { passportExpiry: e.target.value })} />
-              </label>
-              <label className="flex items-center gap-2 text-sm sm:col-span-2">
-                <input type="checkbox" className="h-4 w-4 accent-brand" checked={x.meningitisVaccine} onChange={(e) => set(i, { meningitisVaccine: e.target.checked })} />
-                {t('travellers.vaccine')}
-              </label>
-              <button type="button" className="rounded-lg p-1.5 text-red-700 hover:bg-red-50 sm:col-span-1" onClick={() => setList(list.filter((_, j) => j !== i))} aria-label={t('common.remove')} title={t('common.remove')}>
+          <fieldset key={i} className="space-y-3 rounded-xl p-3 ring-1 ring-brand/15">
+            <div className="flex items-start gap-2">
+              <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_8rem]">
+                <input aria-label={t('travellers.name')} placeholder={t('travellers.name')} maxLength={80} className="input min-w-0" value={x.name} onChange={(e) => set(i, { name: e.target.value })} />
+                <select aria-label={t('travellers.gender')} className="input min-w-0" value={x.gender} onChange={(e) => set(i, { gender: e.target.value })}>
+                  <option value="male">{t('travellers.male')}</option>
+                  <option value="female">{t('travellers.female')}</option>
+                </select>
+              </div>
+              <button type="button" className="shrink-0 rounded-lg p-1.5 text-red-700 hover:bg-red-50" onClick={() => setList(list.filter((_, j) => j !== i))} aria-label={t('common.remove')} title={t('common.remove')}>
                 <Icon name="trash" className="h-4 w-4" />
               </button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block min-w-0 text-sm">
+                <span className="label">{t('travellers.passportExpiry')}</span>
+                <input type="date" className="input min-w-0 max-w-full" value={x.passportExpiry} onChange={(e) => set(i, { passportExpiry: e.target.value })} />
+              </label>
+              <label className="flex min-w-0 items-center gap-2 self-end pb-2 text-sm">
+                <input type="checkbox" className="h-4 w-4 shrink-0 accent-brand" checked={x.meningitisVaccine} onChange={(e) => set(i, { meningitisVaccine: e.target.checked })} />
+                <span>{t('travellers.vaccine')}</span>
+              </label>
             </div>
             {mine.map((is) => <Issue key={is.code} issue={is} />)}
           </fieldset>
