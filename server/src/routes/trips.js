@@ -14,6 +14,7 @@ router.patch('/:id/checklist/:itemId', c.updateChecklistItem);
 router.post('/:id/expenses', c.addExpense);
 router.delete('/:id/expenses/:expenseId', c.deleteExpense);
 router.patch('/:id/ritual', c.updateRitual);
+router.put('/:id/ziyarat', c.saveZiyarat);
 router.post('/:id/share', c.enableShare);
 router.delete('/:id/share', c.disableShare);
 

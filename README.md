@@ -18,6 +18,10 @@ A full-stack MERN app that helps pilgrims (zaireen) plan and perform Umrah: a **
 | --- | --- |
 | ![Overview](docs/screenshots/overview.jpg) | ![Prayer times](docs/screenshots/prayer.jpg) |
 
+| Ziyarat planner |
+| --- |
+| ![Ziyarat](docs/screenshots/ziyarat.jpg) |
+
 | Umrah guide (Arabic, RTL) | Budget & expenses |
 | --- | --- |
 | ![Umrah guide in Arabic](docs/screenshots/guide-ar.jpg) | ![Budget](docs/screenshots/budget.jpg) |
@@ -41,6 +45,7 @@ A full-stack MERN app that helps pilgrims (zaireen) plan and perform Umrah: a **
 | "My elderly father got separated from us in the crowd." | **Group mode**: a leader creates a group, everyone joins with a 6-letter code or QR. Each member gets a **printable lost card** in Arabic + English (name, group, leader's phone, today's hotel with its Arabic name and address, next meeting point, Saudi emergency number, QR code) to show Haram security or a taxi driver |
 | "Where do we meet after Isha?" | **Meeting points** set by the leader (place, time, note), shown to everyone and on the lost card |
 | "Where is everyone right now?" | **Opt-in live location** for 15–120 minutes: members see each other's last position, distance and a map link; it switches off by itself |
+| "Which places should I visit in Madinah, and in what order?" | **Ziyarat planner**: a map and a nearest-stop route for Madinah and Makkah, with opening status, a Google Maps link, and the plan saved on the trip. Visiting these places is not part of Umrah |
 
 ## Features (technical)
 
@@ -64,13 +69,14 @@ A full-stack MERN app that helps pilgrims (zaireen) plan and perform Umrah: a **
   - Hotel Arabic names/addresses fall back to the seed data, so older databases need no migration.
 - **Reminders (Web Push)**: meeting points 5 minutes ahead, transfers, hotel check-out, passport expiry, the Nusuk permit, and optional prayer times. Rules live in `reminderService` (no database). Delivery is `runDueNotifications(now)`, which is safe to call repeatedly.
 - **AI Pilgrim Assistant**: a logged-in chat that answers practical Umrah questions from the selected trip. Answers stream from OpenRouter, are marked as guidance rather than a fatwa, and stop at a daily question limit.
+- **Ziyarat planner**: places in Madinah and Makkah with approximate coordinates, open / closed / outdoor status from prayer times, a nearest-stop driving estimate, and an OpenStreetMap view. Plans (up to 10, 8 stops each) are saved on the trip. No extra API key.
 - **Clean architecture**: thin Express controllers that `throw httpError(...)`; business rules in pure services (`tripService`, `groupService`, `ritualService`, `costService`, `reminderService`…) that are unit-tested without a database. Client pages use a `useFetch` hook and shared UI (`Alert`, `Section`, `Field`, `OptionButton`, `Tabs`); the wizard is one component per step; heavy pages are code-split with `React.lazy`.
 
 ## Tech stack
 
 | Layer | Tools |
 | --- | --- |
-| Frontend | React 19, Vite, Tailwind CSS v4, React Router, Axios, i18next / react-i18next |
+| Frontend | React 19, Vite, Tailwind CSS v4, React Router, Axios, i18next / react-i18next, Leaflet, OpenStreetMap |
 | Backend | Node.js, Express 5, Mongoose, JSON Web Tokens, bcryptjs, dotenv, cors, web-push |
 | Database | MongoDB Atlas |
 | Testing | Jest + Supertest (unit / HTTP), Node test runner + mongodb-memory-server (integration) |
@@ -85,7 +91,7 @@ umrah-trip-planner/
 │   ├── src/components/ui/         Alert, Loading, Section, Field, OptionButton
 │   ├── src/components/            Layout, Tabs, AuthForm, CrowdBadge, LanguageSwitcher, MiqatCard, ProtectedRoute
 │   ├── src/components/wizard/     one component per wizard step
-│   ├── src/components/trip/       OverviewTab, PrayerTab, GuideTab, BudgetTab, TravellersTab, ChecklistTab
+│   ├── src/components/trip/       OverviewTab, PrayerTab, GuideTab, BudgetTab, TravellersTab, ChecklistTab, ZiyaratTab, ZiyaratMap
 │   ├── src/components/group/      MembersTab, MeetingTab, SettingsTab, LostCardView, QrCode
 │   ├── src/context/AuthContext.jsx
 │   ├── public/                    sw.js, manifest.webmanifest, icons
@@ -102,9 +108,10 @@ umrah-trip-planner/
 │   ├── src/models/                User, Hotel, Trip, Group, PushSubscription, NotificationLog,
 │   │                              AssistantConversation, AssistantUsage, AssistantFeedback
 │   ├── src/routes/                auth, hotels, trips, groups, notifications, assistant, cron, planning
+│   ├── src/data/                  hotels, ziyarat places
 │   ├── src/services/              trip, group, ritual, hotel, cost, crowd, prayerTimes, bestTimes,
 │   │                              miqat, budget, currency, document, checklist, reminder, notification,
-│   │                              assistantPrompt, assistant, openRouterClient
+│   │                              assistantPrompt, assistant, openRouterClient, ziyarat
 │   ├── src/utils/http.js          httpError, validate, assertId, cleanString
 │   ├── src/seed.js                8 hotels (upsert, safe to re-run)
 │   └── tests/                     Jest unit tests + integration/ (node:test, in-memory MongoDB)
@@ -121,7 +128,7 @@ cp server/.env.example server/.env   # fill MONGO_URI and JWT_SECRET
 npm run seed                         # 8 hotels
 npm run dev:server                   # http://localhost:5000
 npm run dev:client                   # http://localhost:5173
-npm test                             # 112 unit + 30 integration tests
+npm test                             # 124 unit + 36 integration tests
 ```
 
 | Variable | Where | Description |
@@ -188,6 +195,9 @@ All responses are JSON. 🔒 = requires `Authorization: Bearer <token>`.
 | GET | `/api/best-times?city=&date=&days=` | | Prayer times + crowd per prayer + quiet windows + heat warning |
 | GET | `/api/crowd?date=&prayer=` | | Crowd level for a date (and prayer) |
 | GET | `/api/miqat?origin=&firstCity=` | | Miqat for an origin region and first city |
+| GET | `/api/ziyarat?city=&date=` | | Places for Madinah or Makkah with open / closed / outdoor status |
+| GET | `/api/ziyarat/route?city=&places=&fromLat=&fromLng=` | | Nearest-stop route, estimated time, and a Google Maps link. Start is the Haram unless a Saudi location is sent |
+| PUT | `/api/trips/:id/ziyarat` | 🔒 | `{ plans: [{ day, city, placeIds }] }` save up to 10 plans. The day must fall on that city's stay |
 | GET | `/api/meta` | | Transport prices, origin regions, currencies, expense categories |
 
 ## Reminders & notifications

@@ -7,6 +7,7 @@ const { RATES, convertFromSAR } = require('../services/currencyService');
 const { applyRitualUpdate } = require('../services/ritualService');
 const { localizeHotel } = require('../services/hotelService');
 const { buildItinerary, upgradeLegacy, presentTrip } = require('../services/tripService');
+const { validatePlans } = require('../services/ziyaratService');
 const { round2 } = require('../services/costService');
 const { httpError, isId, assertId, cleanString } = require('../utils/http');
 
@@ -144,6 +145,20 @@ async function updateRitual(req, res) {
   res.json(trip.ritual);
 }
 
+// PUT /api/trips/:id/ziyarat — replace the saved ziyarat plans
+async function saveZiyarat(req, res) {
+  const trip = await loadOwnTrip(req);
+  let plans;
+  try {
+    plans = validatePlans(trip, req.body?.plans, new Date());
+  } catch (err) {
+    throw httpError(400, err.message);
+  }
+  trip.ziyarat = plans;
+  await trip.save();
+  await sendTrip(res, trip);
+}
+
 // POST /api/trips/:id/share — create (or return) a read-only link token
 async function enableShare(req, res) {
   const trip = await loadOwnTrip(req);
@@ -183,6 +198,7 @@ async function getShared(req, res) {
       hotel: s.hotelId && { name: s.hotelId.name, distanceToHaramM: s.hotelId.distanceToHaramM },
     })),
     transfers: t.transfers.map(({ from, to, date, mode }) => ({ from, to, date, mode })),
+    ziyarat: (t.ziyarat || []).map(({ day, city, placeIds }) => ({ day, city, placeIds })),
     completedUmrahs: t.ritual?.completedUmrahs || 0,
   });
 }
@@ -198,6 +214,7 @@ module.exports = {
   addExpense,
   deleteExpense,
   updateRitual,
+  saveZiyarat,
   enableShare,
   disableShare,
   getShared,

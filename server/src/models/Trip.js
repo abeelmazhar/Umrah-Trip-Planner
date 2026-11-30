@@ -84,6 +84,25 @@ const tripSchema = new Schema(
     },
 
     checklist: [checklistItemSchema],
+    ziyarat: {
+      type: [
+        new Schema(
+          {
+            day: { type: Date, required: true },
+            city: CITY,
+            placeIds: {
+              type: [String],
+              default: [],
+              validate: [(ids) => ids.length <= 8, 'At most 8 stops'],
+            },
+            createdAt: { type: Date, default: Date.now },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+      validate: [(plans) => plans.length <= 10, 'At most 10 ziyarat plans'],
+    },
     shareToken: { type: String, index: { unique: true, sparse: true } },
 
     // Legacy single-stay fields (trips created before multi-city support).

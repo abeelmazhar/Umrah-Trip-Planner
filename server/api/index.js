@@ -10,6 +10,7 @@ const NO_DB = [
   '/api/best-times',
   '/api/miqat',
   '/api/meta',
+  '/api/ziyarat',
   '/api/notifications/vapid-public-key',
 ];
 

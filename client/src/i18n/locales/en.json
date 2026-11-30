@@ -153,7 +153,8 @@
       "guide": "Umrah guide",
       "budget": "Budget",
       "travellers": "Travellers",
-      "checklist": "Checklist"
+      "checklist": "Checklist",
+      "ziyarat": "Ziyarat"
     },
     "itinerary": "Itinerary",
     "checkIn": "Check-in",
@@ -463,5 +464,42 @@
       "miqat": "What is the miqat for my route?",
       "ihram": "What should I pack for ihram?"
     }
+  },
+  "ziyarat": {
+    "notUmrah": "Visiting these places is not part of Umrah.",
+    "hoursChange": "Hours change, check before you go.",
+    "day": "Day",
+    "noDays": "This trip has no stay days yet.",
+    "wrongCity": "This day is a {{city}} stay, so the plan is saved for that city.",
+    "fromHaram": "Start from: the Haram",
+    "fromHere": "Start from: my current location",
+    "useHere": "Use my location",
+    "useHaram": "Start from the Haram",
+    "denied": "Location permission was denied. You can still start from the Haram.",
+    "noLocation": "This device could not find your location. Start from the Haram instead.",
+    "status": {
+      "open": "Open now",
+      "closed": "Closed",
+      "outdoor": "Outdoor",
+      "check": "Check hours"
+    },
+    "outdoorHot": "Outdoor – hot at midday",
+    "menOnly": "Men only",
+    "best": "Best time",
+    "minutes": "{{count}} min",
+    "add": "Add to today's route",
+    "directions": "Directions",
+    "max": "A route can include up to 8 places.",
+    "summary": "Route",
+    "drive": "Driving",
+    "visit": "Visiting",
+    "total": "Total",
+    "heat": "Midday is hot for outdoor stops. Go earlier or later.",
+    "estimates": "Times are estimates.",
+    "maps": "Open route in Google Maps",
+    "save": "Save to my trip",
+    "saved": "Saved plans",
+    "load": "Load",
+    "delete": "Delete"
   }
 }

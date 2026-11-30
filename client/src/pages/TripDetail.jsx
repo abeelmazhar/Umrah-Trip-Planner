@@ -11,6 +11,7 @@ import GuideTab from '../components/trip/GuideTab';
 import BudgetTab from '../components/trip/BudgetTab';
 import TravellersTab from '../components/trip/TravellersTab';
 import ChecklistTab from '../components/trip/ChecklistTab';
+import ZiyaratTab from '../components/trip/ZiyaratTab';
 import { formatDate, formatMoney, formatSAR } from '../utils/format';
 
 const TAB_ICONS = {
@@ -20,6 +21,7 @@ const TAB_ICONS = {
   budget: 'wallet',
   travellers: 'users',
   checklist: 'check',
+  ziyarat: 'pin',
 };
 
 const TABS = {
@@ -29,6 +31,7 @@ const TABS = {
   budget: BudgetTab,
   travellers: TravellersTab,
   checklist: ChecklistTab,
+  ziyarat: ZiyaratTab,
 };
 
 export default function TripDetail() {

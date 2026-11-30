@@ -7,6 +7,8 @@ const { miqatFor, ORIGIN_REGIONS, MIQATS } = require('../services/miqatService')
 const { TRANSPORT, CITIES } = require('../services/costService');
 const { RATES, RATES_AS_OF } = require('../services/currencyService');
 const { EXPENSE_CATEGORIES, DEFAULT_BUDGET } = require('../services/budgetService');
+const { atRiyadh, riyadhDay } = require('../utils/riyadh');
+const ziyarat = require('../services/ziyaratService');
 
 const MAX_DAYS = 31;
 const bad = (res, err) => res.status(400).json({ message: err.message });
@@ -73,6 +75,77 @@ router.get('/meta', (req, res) => {
     expenseCategories: EXPENSE_CATEGORIES,
     defaultBudget: DEFAULT_BUDGET,
   });
+});
+
+function publicPlace(place) {
+  return {
+    id: place.id,
+    city: place.city,
+    name: place.name,
+    nameAr: place.nameAr,
+    category: place.category,
+    lat: place.lat,
+    lng: place.lng,
+    hours: place.hours,
+    visitMinutes: place.visitMinutes,
+    bestTime: place.bestTime,
+    bestTimeAr: place.bestTimeAr,
+    note: place.note,
+    noteAr: place.noteAr,
+    menOnly: Boolean(place.menOnly),
+  };
+}
+
+function momentFor(date, now) {
+  return date === riyadhDay(now) ? now : atRiyadh(date, 9, 0);
+}
+
+// GET /api/ziyarat?city=Madinah&date=YYYY-MM-DD
+router.get('/ziyarat', (req, res) => {
+  const date = String(req.query.date || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ message: 'date must be YYYY-MM-DD' });
+  try {
+    const city = req.query.city;
+    const now = momentFor(date, new Date());
+    const times = prayerTimes(city, date);
+    res.json({
+      city,
+      date,
+      start: publicPlace(ziyarat.startPoint(city)),
+      places: ziyarat.listPlaces(city).map((place) => ({
+        ...publicPlace(place),
+        open: ziyarat.openStatus(place, now, times),
+      })),
+    });
+  } catch (err) {
+    bad(res, err);
+  }
+});
+
+// GET /api/ziyarat/route?city=Madinah&places=quba,uhud&fromLat=&fromLng=
+router.get('/ziyarat/route', (req, res) => {
+  try {
+    const city = req.query.city;
+    const placeIds = String(req.query.places || '').split(',').map((id) => id.trim()).filter(Boolean);
+    let start = null;
+    if (req.query.fromLat != null || req.query.fromLng != null) {
+      const lat = Number(req.query.fromLat);
+      const lng = Number(req.query.fromLng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || !ziyarat.inSaudi(lat, lng)) {
+        throw new Error('Location must be inside Saudi Arabia');
+      }
+      start = { lat, lng, name: 'Current location', nameAr: 'موقعي الحالي' };
+    }
+    const route = ziyarat.planRoute({ city, start, placeIds });
+    res.json({
+      ...route,
+      start: publicPlace(route.start),
+      stops: route.stops.map((stop) => ({ ...stop, place: publicPlace(stop.place) })),
+      mapsUrl: route.stops.length ? ziyarat.googleMapsDirectionsUrl(route.start, route.stops.map((stop) => stop.place)) : null,
+    });
+  } catch (err) {
+    bad(res, err);
+  }
 });
 
 module.exports = router;

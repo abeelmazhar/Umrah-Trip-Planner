@@ -71,6 +71,19 @@ describe('assistant prompt', () => {
     expect(text).not.toMatch(/aisha@example.com/);
   });
 
+  test('buildTripContext names planned ziyarat by day and place', () => {
+    const trip = sampleTrip();
+    trip.ziyarat = [{ day: '2026-12-25', city: 'Madinah', placeIds: ['quba', 'uhud'] }];
+    const text = buildTripContext({
+      trip,
+      hotelsById,
+      appLanguage: 'en',
+      now: atRiyadh('2026-12-25', 14, 5),
+    });
+    expect(text).toContain('Ziyarat planned: 25 Dec Madinah: Masjid Quba, Mount Uhud');
+    expect(text).not.toMatch(/Aisha Khan/);
+  });
+
   test('buildTripContext without a trip is only the language and the date', () => {
     const text = buildTripContext({ appLanguage: 'ur', now: atRiyadh('2026-12-25', 14, 5) });
     expect(text).toBe('App language: ur\nToday (Saudi time): Friday 2026-12-25 14:05');

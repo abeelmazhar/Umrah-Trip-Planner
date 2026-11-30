@@ -1,5 +1,6 @@
 const { prayerTimes } = require('./prayerTimesService');
 const { calendarDay, riyadhDay } = require('../utils/riyadh');
+const PLACES = require('../data/ziyarat');
 
 /**
  * Stable instructions. No dates and no user data.
@@ -126,6 +127,17 @@ function buildTripContext({ trip, hotelsById, appLanguage, now }) {
     } catch {
       // An unknown city has no prayer times to add.
     }
+  }
+
+  const plans = trip.ziyarat || [];
+  if (plans.length) {
+    const text = plans.map((plan) => {
+      const planDay = calendarDay(plan.day);
+      const when = planDay ? `${Number(planDay.slice(8))} ${monthShort(planDay)}` : '';
+      const names = (plan.placeIds || []).map((id) => PLACES.find((place) => place.id === id)?.name).filter(Boolean);
+      return [when, plan.city && `${plan.city}:`, names.join(', ')].filter(Boolean).join(' ');
+    }).join('; ');
+    lines.push(`Ziyarat planned: ${text}`);
   }
 
   const ritual = trip.ritual || {};

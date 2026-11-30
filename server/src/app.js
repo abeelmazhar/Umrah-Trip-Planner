@@ -23,7 +23,7 @@ app.use('/api/assistant', require('./routes/assistant'));
 app.use('/api/cron', require('./routes/cron'));
 app.get('/api/share/:token', getShared); // public read-only trip
 app.get('/api/lost/:token', getLostCard); // public lost-pilgrim card (QR code)
-app.use('/api', require('./routes/planning')); // crowd, prayer-times, best-times, miqat, meta
+app.use('/api', require('./routes/planning')); // crowd, prayer-times, best-times, miqat, meta, ziyarat
 
 app.use((req, res) => res.status(404).json({ message: 'Not found' }));
 
