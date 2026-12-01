@@ -51,7 +51,11 @@ export default function MembersTab({ group, reload }) {
                   {m.displayName}
                   {m.isMe && <span className="ms-1 text-xs font-normal text-ink-muted">({t('groups.you')})</span>}
                   {m.role === 'leader' && <span className="ms-2 rounded-full bg-accent px-2 py-0.5 text-[11px] text-brand-dark">{t('groups.leader')}</span>}
+                  {m.role === 'assistant' && <span className="ms-2 rounded-full bg-brand-light px-2 py-0.5 text-[11px] text-brand">{t('groups.assistant')}</span>}
                 </p>
+                {(m.bus || m.room) && (
+                  <p className="text-xs text-ink-muted">{[m.bus && t('groups.dashboard.busRoom', { bus: m.bus, room: '' }), m.room && t('groups.dashboard.roomOnly', { room: m.room })].filter(Boolean).join(' · ')}</p>
+                )}
                 {m.location ? (
                   <p className={`text-xs ${m.location.stale ? 'text-amber-800' : 'text-brand'}`}>
                     📍 {t('groups.lastSeen', { time: timeAgo(m.location.updatedAt, lang) })}
@@ -63,6 +67,9 @@ export default function MembersTab({ group, reload }) {
                   <p className="text-xs text-ink-muted">{t('groups.notSharing')}</p>
                 )}
               </div>
+              {m.cardToken && !m.isMe && (
+                <a className="btn-secondary !px-3 !py-1" href={`/lost/${m.cardToken}`} target="_blank" rel="noreferrer">{t('groups.card.print')}</a>
+              )}
               {m.phone && !m.isMe && (
                 <a href={`tel:${m.phone.replace(/[^\d+]/g, '')}`} className="btn-secondary !px-3 !py-1" dir="ltr">
                   📞 {t('groups.callLabel')}

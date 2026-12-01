@@ -1,6 +1,6 @@
 # 🕋 Umrah Trip Planner
 
-A full-stack MERN app that helps pilgrims (zaireen) plan and perform Umrah: a **Makkah + Madinah itinerary** with hotels and intercity transport, **prayer times** with the **quietest time for Tawaf**, **miqat guidance**, a step-by-step **Umrah companion with Tawaf and Sa'i round counters**, **passport and vaccine checks** for every traveller, a **budget and expense tracker** in your home currency, a **read-only link to share the plan with family**, and **group mode** for families and Umrah groups: join by code or QR, a **bilingual lost-pilgrim card**, **meeting points** and opt-in **live location**. Fully bilingual (**English / Arabic**) with a mirrored right-to-left layout.
+A full-stack MERN app that helps pilgrims (zaireen) plan and perform Umrah: a **Makkah + Madinah itinerary** with hotels and intercity transport, **prayer times** with the **quietest time for Tawaf**, **miqat guidance**, a step-by-step **Umrah companion with Tawaf and Sa'i round counters**, **passport and vaccine checks** for every traveller, a **budget and expense tracker** in your home currency, a **read-only link to share the plan with family**, and **group mode** for families and Umrah groups: join by code or QR, a **bilingual lost-pilgrim card**, **meeting points**, opt-in **live location**, and a **leader dashboard** (CSV import, QR roll call, announcements, shared Tawaf/Sa'i progress). Fully bilingual (**English / Arabic**) with a mirrored right-to-left layout.
 
 **Live demo:** https://umrah-trip-planner.vercel.app · **API:** https://umrah-trip-planner-api.vercel.app/api/health
 
@@ -18,9 +18,9 @@ A full-stack MERN app that helps pilgrims (zaireen) plan and perform Umrah: a **
 | --- | --- |
 | ![Overview](docs/screenshots/overview.jpg) | ![Prayer times](docs/screenshots/prayer.jpg) |
 
-| Ziyarat planner |
-| --- |
-| ![Ziyarat](docs/screenshots/ziyarat.jpg) |
+| Ziyarat planner | Leader dashboard |
+| --- | --- |
+| ![Ziyarat](docs/screenshots/ziyarat.jpg) | ![Leader dashboard](docs/screenshots/leader-dashboard.jpg) |
 
 | Umrah guide (Arabic, RTL) | Budget & expenses |
 | --- | --- |
@@ -45,6 +45,7 @@ A full-stack MERN app that helps pilgrims (zaireen) plan and perform Umrah: a **
 | "My elderly father got separated from us in the crowd." | **Group mode**: a leader creates a group, everyone joins with a 6-letter code or QR. Each member gets a **printable lost card** in Arabic + English (name, group, leader's phone, today's hotel with its Arabic name and address, next meeting point, Saudi emergency number, QR code) to show Haram security or a taxi driver |
 | "Where do we meet after Isha?" | **Meeting points** set by the leader (place, time, note), shown to everyone and on the lost card |
 | "Where is everyone right now?" | **Opt-in live location** for 15–120 minutes: members see each other's last position, distance and a map link; it switches off by itself |
+| "Is everyone on the bus?" | **Leader dashboard**: import the group from a spreadsheet, scan each lost-card QR (or tick by hand), and see who is still missing, with a call button |
 | "Which places should I visit in Madinah, and in what order?" | **Ziyarat planner**: a map and a nearest-stop route for Madinah and Makkah, with opening status, a Google Maps link, and the plan saved on the trip. Visiting these places is not part of Umrah |
 
 ## Features (technical)
@@ -62,21 +63,26 @@ A full-stack MERN app that helps pilgrims (zaireen) plan and perform Umrah: a **
 - **Bilingual UI** with react-i18next (incl. Arabic plural forms), `dir="rtl"` and Tailwind logical properties; Hijri dates shown next to Gregorian.
 - **Group mode**:
   - 6-character join codes from an unambiguous alphabet (no 0/O, 1/I/L), unique per group; the leader can issue a new code, which invalidates the old one.
-  - Roles: the leader manages meeting points, the linked trip and members; members can edit their own details or leave.
+  - Roles: the leader manages meeting points, the linked trip, imports and roles; an assistant can run roll call and see phones, bus and room; members can edit their own details or leave.
   - The group's hotel for *today* comes from the leader's itinerary (`currentStay`), so the lost card is always up to date.
-  - Each member has a random 32-hex `cardToken`; the QR opens a public card that never includes locations or the join code.
+  - Each member has a random 32-hex `cardToken`; the QR opens a public card that never includes locations or the join code. Imported pilgrims with no account get the same card, and keep it if they later join with the same phone.
   - Live location: only fixed durations (15/30/60/120 min), server-side expiry, positions older than 5 minutes flagged as stale, positions sent at most every 30 s while the page is open, the group page refreshes every 20 s.
   - Hotel Arabic names/addresses fall back to the seed data, so older databases need no migration.
 - **Reminders (Web Push)**: meeting points 5 minutes ahead, transfers, hotel check-out, passport expiry, the Nusuk permit, and optional prayer times. Rules live in `reminderService` (no database). Delivery is `runDueNotifications(now)`, which is safe to call repeatedly.
 - **AI Pilgrim Assistant**: a logged-in chat that answers practical Umrah questions from the selected trip. Answers stream from OpenRouter, are marked as guidance rather than a fatwa, and stop at a daily question limit.
 - **Ziyarat planner**: places in Madinah and Makkah with approximate coordinates, open / closed / outdoor status from prayer times, a nearest-stop driving estimate, and an OpenStreetMap view. Plans (up to 10, 8 stops each) are saved on the trip. No extra API key.
-- **Clean architecture**: thin Express controllers that `throw httpError(...)`; business rules in pure services (`tripService`, `groupService`, `ritualService`, `costService`, `reminderService`…) that are unit-tested without a database. Client pages use a `useFetch` hook and shared UI (`Alert`, `Section`, `Field`, `OptionButton`, `Tabs`); the wizard is one component per step; heavy pages are code-split with `React.lazy`.
+- **Group leader dashboard**:
+  - CSV import (English or Arabic headers, up to 250 rows) for pilgrims who have no account. Duplicates and bad rows are skipped. Each new person gets a printable lost card.
+  - QR roll call for the leader or an assistant: one open call at a time, missing people listed first with a call button, manual ticks, and an offline queue that retries when the phone is back online. Scanning the same card twice does not count twice.
+  - Announcements: one message, saved in the app and sent as a push. 10 per group per Saudi day.
+  - Tawaf and Sa'i progress only for members who turn sharing on. Turning it off clears what the leader could see. Plain members never see other people's phones, bus, room or progress.
+- **Clean architecture**: thin Express controllers that `throw httpError(...)`; business rules in pure services (`tripService`, `groupService`, `ritualService`, `costService`, `reminderService`…) that are unit-tested without a database. Client pages use React Query hooks and shared UI (`Alert`, `Section`, `Field`, `OptionButton`, `Tabs`); the wizard is one component per step; heavy pages (including the QR scanner) are code-split with `React.lazy`.
 
 ## Tech stack
 
 | Layer | Tools |
 | --- | --- |
-| Frontend | React 19, Vite, Tailwind CSS v4, React Router, Axios, i18next / react-i18next, Leaflet, OpenStreetMap |
+| Frontend | React 19, Vite, Tailwind CSS v4, React Router, TanStack Query, Axios, Zod, i18next / react-i18next, Leaflet, OpenStreetMap, papaparse, jsqr (camera QR uses `BarcodeDetector` when the browser has it) |
 | Backend | Node.js, Express 5, Mongoose, JSON Web Tokens, bcryptjs, dotenv, cors, web-push |
 | Database | MongoDB Atlas |
 | Testing | Jest + Supertest (unit / HTTP), Node test runner + mongodb-memory-server (integration) |
@@ -87,19 +93,19 @@ A full-stack MERN app that helps pilgrims (zaireen) plan and perform Umrah: a **
 ```
 umrah-trip-planner/
 ├── client/
-│   ├── src/api/client.js          Axios instance + interceptors
+│   ├── src/api/                   one React Query hook per endpoint, Axios, Zod checks
 │   ├── src/components/ui/         Alert, Loading, Section, Field, OptionButton
 │   ├── src/components/            Layout, Tabs, AuthForm, CrowdBadge, LanguageSwitcher, MiqatCard, ProtectedRoute
 │   ├── src/components/wizard/     one component per wizard step
 │   ├── src/components/trip/       OverviewTab, PrayerTab, GuideTab, BudgetTab, TravellersTab, ChecklistTab, ZiyaratTab, ZiyaratMap
-│   ├── src/components/group/      MembersTab, MeetingTab, SettingsTab, LostCardView, QrCode
+│   ├── src/components/group/      MembersTab, MeetingTab, SettingsTab, DashboardTab, QrScanner, LostCardView, QrCode
 │   ├── src/context/AuthContext.jsx
-│   ├── public/                    sw.js, manifest.webmanifest, icons
-│   ├── src/hooks/                 useFetch, useMeta, useLocationSharing, usePushNotifications, useMeetingAlarm, useAssistantChat
+│   ├── public/                    sw.js, manifest.webmanifest, icons, samples/group-members.csv
+│   ├── src/hooks/                 useLocationSharing, usePushNotifications, useMeetingAlarm, useAssistantChat, useBusy
 │   ├── src/i18n/                  en.json, ar.json
 │   ├── src/pages/                 Login, Register, Dashboard, NewTrip, TripDetail, SharedTrip,
 │   │                              Groups, GroupDetail, JoinGroup, LostCard, NotificationSettings, Assistant
-│   ├── src/utils/                 format, itinerary, geo
+│   ├── src/utils/                 format, itinerary, geo, memberImport
 │   └── vercel.json
 ├── server/
 │   ├── api/index.js               Vercel serverless entry
@@ -114,7 +120,7 @@ umrah-trip-planner/
 │   │                              assistantPrompt, assistant, openRouterClient, ziyarat
 │   ├── src/utils/http.js          httpError, validate, assertId, cleanString
 │   ├── src/seed.js                8 hotels (upsert, safe to re-run)
-│   └── tests/                     Jest unit tests + integration/ (node:test, in-memory MongoDB)
+│   └── tests/                     Jest unit tests (incl. groupDashboard.test.js) + integration/ (node:test, in-memory MongoDB)
 └── docs/screenshots/
 ```
 
@@ -128,7 +134,7 @@ cp server/.env.example server/.env   # fill MONGO_URI and JWT_SECRET
 npm run seed                         # 8 hotels
 npm run dev:server                   # http://localhost:5000
 npm run dev:client                   # http://localhost:5173
-npm test                             # 124 unit + 36 integration tests
+npm test                             # 137 unit + 40 integration tests
 ```
 
 | Variable | Where | Description |
@@ -175,8 +181,19 @@ All responses are JSON. 🔒 = requires `Authorization: Bearer <token>`.
 | GET | `/api/groups/:id` | 🔒 | Group: today's hotel, members with live locations, meeting points, my lost card |
 | PATCH / DELETE | `/api/groups/:id` | 🔒 leader | Rename, leader phone, linked trip / delete group |
 | POST | `/api/groups/:id/code` | 🔒 leader | New join code (old one stops working) |
-| PATCH | `/api/groups/:id/me` | 🔒 | My name and phone |
+| PATCH | `/api/groups/:id/me` | 🔒 | My name, phone, and `shareProgress` (Tawaf/Sa'i visible to the leader) |
 | DELETE | `/api/groups/:id/members/:memberId` | 🔒 | Leader removes a member, or a member leaves |
+| POST | `/api/groups/:id/members/import` | 🔒 leader | `{ rows }` from a CSV → `{ added, skipped, errors }` |
+| GET | `/api/groups/:id/members/export.csv` | 🔒 leader | CSV of names, phones, bus, room and lost-card links |
+| PATCH | `/api/groups/:id/members/:memberId` | 🔒 leader | Set `assistant` or `member`, plus bus, room, note, name, phone |
+| POST | `/api/groups/:id/roll-calls` | 🔒 leader/assistant | `{ title }` starts the one open roll call (409 if one is already open) |
+| GET | `/api/groups/:id/roll-calls/:rollId` | 🔒 leader/assistant | Present and missing lists |
+| POST | `/api/groups/:id/roll-calls/:rollId/check` | 🔒 leader/assistant | `{ scan }` (lost-card QR) or `{ memberId }`. A repeat scan stays counted once. Another group's card is 404 |
+| DELETE | `/api/groups/:id/roll-calls/:rollId/check/:memberId` | 🔒 leader/assistant | Undo a check |
+| POST | `/api/groups/:id/roll-calls/:rollId/close` | 🔒 leader/assistant | Close the roll call |
+| POST | `/api/groups/:id/announcements` | 🔒 leader | `{ text }` saved and pushed. 10 per group per Saudi day (429) |
+| GET | `/api/groups/:id/announcements` | 🔒 | Announcements for everyone in the group |
+| GET | `/api/groups/:id/dashboard` | 🔒 leader/assistant | Counts, open roll call, progress, last 5 announcements |
 | POST / DELETE | `/api/groups/:id/meeting-points[/:pointId]` | 🔒 leader | Add / remove a meeting point |
 | PUT | `/api/groups/:id/location` | 🔒 | `{ lat, lng, accuracy?, minutes? }` start (with minutes) or update sharing |
 | DELETE | `/api/groups/:id/location` | 🔒 | Stop sharing and forget the position |

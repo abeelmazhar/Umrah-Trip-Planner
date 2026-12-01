@@ -358,7 +358,8 @@
       "members": "Members",
       "meeting": "Meeting points",
       "card": "My lost card",
-      "settings": "Settings"
+      "settings": "Settings",
+      "dashboard": "Dashboard"
     },
     "invite": "Invite",
     "inviteDesc": "Share the code or let them scan the QR code.",
@@ -366,6 +367,7 @@
     "newCode": "New code",
     "newCodeConfirm": "Create a new code? The old code will stop working.",
     "you": "you",
+    "assistant": "Assistant",
     "callLabel": "Call",
     "lastSeen": "Shared {{time}}",
     "stale": "old position",
@@ -407,9 +409,68 @@
       "remove": "Remove",
       "removeConfirm": "Remove {{name}} from the group?",
       "deleteGroup": "Delete group",
-      "deleteConfirm": "Delete this group for everyone?"
+      "deleteConfirm": "Delete this group for everyone?",
+      "shareProgress": "Share my Tawaf and Sa'i progress with my group leader",
+      "shareProgressHint": "Off by default. Turning this off clears the progress your leader can see.",
+      "role": "Role"
     },
-    "privacy": "Only your group sees your phone and location. Location sharing always switches off by itself."
+    "privacy": "Only your group sees your phone and location. Location sharing always switches off by itself.",
+    "dashboard": {
+      "counts": {
+        "members": "Members",
+        "withApp": "With the app",
+        "imported": "Imported",
+        "sharingLocation": "Sharing location",
+        "sharingProgress": "Sharing progress"
+      },
+      "rollCall": "Roll call",
+      "rollTitle": "Title",
+      "rollExample": "Bus to Quba",
+      "startRoll": "Start roll call",
+      "presentOf": "{{present}} of {{total}} present",
+      "checked": "✓ {{name}}",
+      "scan": "Scan QR",
+      "closeScanner": "Close camera",
+      "missing": "Missing",
+      "present": "Present",
+      "pending": "Pending",
+      "closeRoll": "Close roll call",
+      "announcements": "Announcements",
+      "announcement": "Message",
+      "send": "Send",
+      "pushSent": "Sent to {{count}} phones",
+      "progress": "Tawaf and Sa'i",
+      "notShared": "Not shared",
+      "tawaf": "Tawaf {{count}}/7",
+      "sai": "Sa'i {{count}}/7",
+      "status": {
+        "not-started": "Not started",
+        "tawaf": "In Tawaf",
+        "sai": "In Sa'i",
+        "done": "Done",
+        "hidden": "Not shared"
+      },
+      "import": "Import members",
+      "sample": "Sample CSV",
+      "export": "Export CSV",
+      "colName": "Name",
+      "colPhone": "Phone",
+      "colStatus": "Status",
+      "ready": "Ready",
+      "duplicate": "Already in the group",
+      "importN": "Import {{count}}",
+      "imported": "Added {{added}}, skipped {{skipped}}, errors {{errors}}",
+      "importErrors": {
+        "name": "Name is required",
+        "phone": "Phone looks invalid",
+        "gender": "Gender must be male or female"
+      },
+      "cameraDenied": "Camera permission was denied. Allow it in your browser settings, or tick people by hand.",
+      "noCamera": "This device has no camera. Tick people by hand.",
+      "wrongGroup": "This card is not from this group",
+      "busRoom": "Bus {{bus}}",
+      "roomOnly": "Room {{room}}"
+    }
   },
   "lost": {
     "notFound": "This card was not found."

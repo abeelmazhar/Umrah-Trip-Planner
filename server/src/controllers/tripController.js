@@ -1,10 +1,12 @@
 const crypto = require('crypto');
 const Trip = require('../models/Trip');
+const Group = require('../models/Group');
 const { defaultChecklist } = require('../services/checklistService');
 const { miqatFor, ORIGIN_REGIONS } = require('../services/miqatService');
 const { EXPENSE_CATEGORIES, DEFAULT_BUDGET } = require('../services/budgetService');
 const { RATES, convertFromSAR } = require('../services/currencyService');
 const { applyRitualUpdate } = require('../services/ritualService');
+const { progressFromRitual } = require('../services/groupService');
 const { localizeHotel } = require('../services/hotelService');
 const { buildItinerary, upgradeLegacy, presentTrip } = require('../services/tripService');
 const { validatePlans } = require('../services/ziyaratService');
@@ -142,6 +144,13 @@ async function updateRitual(req, res) {
     throw httpError(400, err.message);
   }
   await trip.save();
+  // Members who opted in: one update copies this ritual onto each of their groups.
+  const progress = progressFromRitual(trip.ritual.toObject(), new Date());
+  await Group.updateMany(
+    { 'members.userId': req.user.id },
+    { $set: { 'members.$[member].progress': progress } },
+    { arrayFilters: [{ 'member.userId': req.user.id, 'member.shareProgress': true }] }
+  );
   res.json(trip.ritual);
 }
 

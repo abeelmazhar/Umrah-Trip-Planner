@@ -398,7 +398,8 @@
       "members": "الأعضاء",
       "meeting": "نقاط التجمع",
       "card": "بطاقة التائه",
-      "settings": "الإعدادات"
+      "settings": "الإعدادات",
+      "dashboard": "لوحة القائد"
     },
     "invite": "دعوة",
     "inviteDesc": "شارك الرمز أو دعهم يمسحون رمز QR.",
@@ -406,6 +407,7 @@
     "newCode": "رمز جديد",
     "newCodeConfirm": "إنشاء رمز جديد؟ سيتوقف الرمز القديم عن العمل.",
     "you": "أنت",
+    "assistant": "مساعد",
     "callLabel": "اتصال",
     "lastSeen": "شارك {{time}}",
     "stale": "موقع قديم",
@@ -447,9 +449,68 @@
       "remove": "إزالة",
       "removeConfirm": "إزالة {{name}} من المجموعة؟",
       "deleteGroup": "حذف المجموعة",
-      "deleteConfirm": "حذف هذه المجموعة للجميع؟"
+      "deleteConfirm": "حذف هذه المجموعة للجميع؟",
+      "shareProgress": "مشاركة تقدمي في الطواف والسعي مع قائد المجموعة",
+      "shareProgressHint": "متوقف افتراضيًا. إيقافه يمسح التقدم الذي يراه القائد.",
+      "role": "الدور"
     },
-    "privacy": "لا يرى هاتفك وموقعك إلا أفراد مجموعتك، وتتوقف مشاركة الموقع تلقائيًا."
+    "privacy": "لا يرى هاتفك وموقعك إلا أفراد مجموعتك، وتتوقف مشاركة الموقع تلقائيًا.",
+    "dashboard": {
+      "counts": {
+        "members": "الأعضاء",
+        "withApp": "مع التطبيق",
+        "imported": "مستوردون",
+        "sharingLocation": "يشاركون الموقع",
+        "sharingProgress": "يشاركون التقدم"
+      },
+      "rollCall": "تحضير",
+      "rollTitle": "العنوان",
+      "rollExample": "حافلة إلى قباء",
+      "startRoll": "بدء التحضير",
+      "presentOf": "{{present}} من {{total}} حاضرون",
+      "checked": "✓ {{name}}",
+      "scan": "مسح QR",
+      "closeScanner": "إغلاق الكاميرا",
+      "missing": "غائبون",
+      "present": "حاضرون",
+      "pending": "بانتظار الإرسال",
+      "closeRoll": "إنهاء التحضير",
+      "announcements": "تنبيهات",
+      "announcement": "الرسالة",
+      "send": "إرسال",
+      "pushSent": "أُرسل إلى {{count}} هاتف",
+      "progress": "الطواف والسعي",
+      "notShared": "غير مشارك",
+      "tawaf": "الطواف {{count}}/7",
+      "sai": "السعي {{count}}/7",
+      "status": {
+        "not-started": "لم يبدأ",
+        "tawaf": "في الطواف",
+        "sai": "في السعي",
+        "done": "اكتمل",
+        "hidden": "غير مشارك"
+      },
+      "import": "استيراد الأعضاء",
+      "sample": "ملف نموذجي",
+      "export": "تصدير CSV",
+      "colName": "الاسم",
+      "colPhone": "الهاتف",
+      "colStatus": "الحالة",
+      "ready": "جاهز",
+      "duplicate": "موجود في المجموعة",
+      "importN": "استيراد {{count}}",
+      "imported": "أُضيف {{added}}، تُرك {{skipped}}، أخطاء {{errors}}",
+      "importErrors": {
+        "name": "الاسم مطلوب",
+        "phone": "رقم الهاتف غير صالح",
+        "gender": "الجنس يجب أن يكون ذكرًا أو أنثى"
+      },
+      "cameraDenied": "رُفض إذن الكاميرا. اسمح به من إعدادات المتصفح، أو علّم الأسماء يدويًا.",
+      "noCamera": "لا توجد كاميرا في هذا الجهاز. علّم الأسماء يدويًا.",
+      "wrongGroup": "هذه البطاقة ليست من هذه المجموعة",
+      "busRoom": "حافلة {{bus}}",
+      "roomOnly": "غرفة {{room}}"
+    }
   },
   "lost": {
     "notFound": "لم يتم العثور على هذه البطاقة."

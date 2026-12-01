@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import useDeleteGroup from '../../api/useDeleteGroup';
 import useGetTrips from '../../api/useGetTrips';
 import useRemoveGroupMember from '../../api/useRemoveGroupMember';
+import useUpdateMember from '../../api/useUpdateMember';
 import useUpdateGroup from '../../api/useUpdateGroup';
 import useUpdateGroupMember from '../../api/useUpdateGroupMember';
 import { getErrorMessage } from '../../utils/helpers';
@@ -80,10 +81,32 @@ function MyDetails({ group, setGroup, setError }) {
           <input id="me-name" required maxLength={80} className="input" value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} />
         </Field>
         <Field id="me-phone" label={t('groups.phone')} optional>
-          <input id="me-phone" type="tel" dir="ltr" className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+          <input id="me-phone" type="tel" dir="ltr" className="input" value={form.phone || ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
         </Field>
         <Button type="submit" busy={pending === 'me'} className="btn-primary w-full">{t('groups.settings.saveMe')}</Button>
       </form>
+      <label className="mt-4 flex items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="mt-1"
+          checked={Boolean(me.shareProgress)}
+          disabled={pending === 'share'}
+          onChange={(event) => {
+            const shareProgress = event.target.checked;
+            run('share', async () => {
+              try {
+                setGroup(await updateMember.mutateAsync({ id: group._id, body: { shareProgress } }));
+              } catch (err) {
+                setError(getErrorMessage(err));
+              }
+            });
+          }}
+        />
+        <span>
+          {t('groups.settings.shareProgress')}
+          <span className="mt-0.5 block text-xs text-ink-muted">{t('groups.settings.shareProgressHint')}</span>
+        </span>
+      </label>
     </Section>
   );
 }
@@ -93,6 +116,7 @@ export default function SettingsTab({ group, setGroup, setError, reload }) {
   const navigate = useNavigate();
   const me = group.members.find((m) => m.isMe);
   const removeMember = useRemoveGroupMember();
+  const updateMember = useUpdateMember();
   const deleteGroup = useDeleteGroup();
   const { pending, run } = useBusy();
 
@@ -119,8 +143,28 @@ export default function SettingsTab({ group, setGroup, setError, reload }) {
           <Section title={t('groups.members', { count: group.members.length })}>
             <ul className="divide-y divide-black/5">
               {group.members.filter((m) => !m.isMe).map((m) => (
-                <li key={m._id} className="flex items-center justify-between py-2 text-sm">
-                  {m.displayName}
+                <li key={m._id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                  <span className="min-w-0 flex-1">{m.displayName}</span>
+                  {m.role !== 'leader' && (
+                    <select
+                      className="input !w-auto !py-1"
+                      aria-label={t('groups.settings.role')}
+                      value={m.role === 'assistant' ? 'assistant' : 'member'}
+                      onChange={(event) => {
+                        const role = event.target.value;
+                        run(m._id, async () => {
+                          try {
+                            setGroup(await updateMember.mutateAsync({ id: group._id, memberId: m._id, body: { role } }));
+                          } catch (err) {
+                            setError(getErrorMessage(err));
+                          }
+                        });
+                      }}
+                    >
+                      <option value="member">{t('groups.member')}</option>
+                      <option value="assistant">{t('groups.assistant')}</option>
+                    </select>
+                  )}
                   <Button type="button" className="rounded-lg p-1.5 text-red-700 hover:bg-red-50" aria-label={t('groups.settings.remove')} title={t('groups.settings.remove')}
                     busy={pending === m._id}
                     onClick={() => act(m._id, t('groups.settings.removeConfirm', { name: m.displayName }), () => removeMember.mutateAsync({ id: group._id, memberId: m._id }))}>

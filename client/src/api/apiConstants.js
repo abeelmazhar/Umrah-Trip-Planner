@@ -39,6 +39,16 @@ export const groupMemberUrl = (id, memberId) => `${groupUrl(id)}/members/${pathI
 export const groupMeetingPointsUrl = (id) => `${groupUrl(id)}/meeting-points`;
 export const groupMeetingPointUrl = (id, pointId) => `${groupMeetingPointsUrl(id)}/${pathId(pointId)}`;
 export const groupLocationUrl = (id) => `${groupUrl(id)}/location`;
+export const groupImportUrl = (id) => `${groupUrl(id)}/members/import`;
+export const groupExportUrl = (id) => `${groupUrl(id)}/members/export.csv`;
+export const groupMemberEditUrl = (id, memberId) => `${groupUrl(id)}/members/${pathId(memberId)}`;
+export const groupRollCallsUrl = (id) => `${groupUrl(id)}/roll-calls`;
+export const groupRollCallUrl = (id, rollId) => `${groupRollCallsUrl(id)}/${pathId(rollId)}`;
+export const groupRollCheckUrl = (id, rollId) => `${groupRollCallUrl(id, rollId)}/check`;
+export const groupRollUndoUrl = (id, rollId, memberId) => `${groupRollCheckUrl(id, rollId)}/${pathId(memberId)}`;
+export const groupRollCloseUrl = (id, rollId) => `${groupRollCallUrl(id, rollId)}/close`;
+export const groupAnnouncementsUrl = (id) => `${groupUrl(id)}/announcements`;
+export const groupDashboardUrl = (id) => `${groupUrl(id)}/dashboard`;
 
 export const shareUrl = (token) => `${apiBaseUrl}share/${pathId(token)}`;
 export const lostCardUrl = (token) => `${apiBaseUrl}lost/${pathId(token)}`;
@@ -61,6 +71,7 @@ export const queryKeys = {
   quote: (payload) => ['trip-quote', payload],
   groups: ['groups'],
   group: (id) => ['group', id],
+  dashboard: (id) => ['group-dashboard', id],
   hotels: ['hotels'],
   meta: ['meta'],
   ziyarat: (city, date) => ['ziyarat', city, date],

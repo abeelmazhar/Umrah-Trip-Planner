@@ -26,6 +26,7 @@ function expect(actual) {
     toBeCloseTo: (v, digits = 2) => assert.ok(Math.abs(actual - v) < 10 ** -digits / 2, `${actual} ≈ ${v}`),
     toBeGreaterThan: (v) => assert.ok(actual > v, `${actual} > ${v}`),
     toMatchObject: (v) => assert.ok(matches(actual, v), `${JSON.stringify(actual)} should match ${JSON.stringify(v)}`),
+    toBeTruthy: () => assert.ok(actual),
   };
 }
 expect.arrayContaining = (items) => ({ __arrayContaining: true, items });

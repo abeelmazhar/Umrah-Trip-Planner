@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +16,8 @@ import MembersTab from '../components/group/MembersTab';
 import MeetingTab from '../components/group/MeetingTab';
 import SettingsTab from '../components/group/SettingsTab';
 import useMeetingAlarm from '../hooks/useMeetingAlarm';
+
+const DashboardTab = lazy(() => import('../components/group/DashboardTab'));
 
 function InviteCard({ group, setGroup, setError }) {
   const { t } = useTranslation();
@@ -77,14 +79,14 @@ function CardTab({ group }) {
   );
 }
 
-const TAB_ICONS = { members: 'users', meeting: 'pin', card: 'card', settings: 'sliders' };
-const TABS = { members: MembersTab, meeting: MeetingTab, card: CardTab, settings: SettingsTab };
+const TAB_ICONS = { dashboard: 'bus', members: 'users', meeting: 'pin', card: 'card', settings: 'sliders' };
+const TABS = { dashboard: DashboardTab, members: MembersTab, meeting: MeetingTab, card: CardTab, settings: SettingsTab };
 
 export default function GroupDetail() {
   const { id } = useParams();
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
-  const tab = TABS[params.get('tab')] ? params.get('tab') : 'members';
+  const asked = params.get('tab');
   const groupQuery = useGetGroup(id);
   const queryClient = useQueryClient();
   const [actionError, setError] = useState('');
@@ -105,15 +107,18 @@ export default function GroupDetail() {
     );
   }
 
+  const staff = group.isLeader || group.isAssistant;
+  const tab = asked === 'dashboard' && !staff ? 'members' : (TABS[asked] ? asked : 'members');
   const Panel = TABS[tab];
   const hotel = group.hotel;
+  const tabKeys = Object.keys(TABS).filter((key) => key !== 'dashboard' || staff);
 
   return (
     <div className="space-y-5">
       <div className="no-print grid gap-5 lg:grid-cols-5">
         <header className="card border-s-4 border-accent lg:col-span-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-accent-dark">
-            {group.isLeader ? t('groups.leader') : t('groups.member')} · {t('groups.members', { count: group.members.length })}
+            {(group.isLeader ? t('groups.leader') : group.isAssistant ? t('groups.assistant') : t('groups.member'))} · {t('groups.members', { count: group.members.length })}
           </p>
           <h1 className="text-2xl font-bold text-brand">{group.name}</h1>
           <p className="mt-2 text-sm">
@@ -139,16 +144,27 @@ export default function GroupDetail() {
 
       <Alert className="no-print">{error}</Alert>
       <Alert kind="warning" className="no-print">{alarm}</Alert>
+      {(group.announcements || []).length > 0 && (
+        <Section title={t('groups.dashboard.announcements')} className="no-print">
+          <ul className="space-y-2">
+            {group.announcements.map((item) => (
+              <li key={item._id} className="text-sm">{item.text}</li>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       <div className="no-print">
         <Tabs
-          tabs={Object.keys(TABS).map((key) => ({ key, label: t(`groups.tabs.${key}`), icon: TAB_ICONS[key] }))}
+          tabs={tabKeys.map((key) => ({ key, label: t(`groups.tabs.${key}`), icon: TAB_ICONS[key] }))}
           active={tab}
           onChange={(key) => setParams({ tab: key }, { replace: true })}
         />
       </div>
       <div role="tabpanel">
-        <Panel group={group} setGroup={setGroup} setError={setError} reload={groupQuery.refetch} />
+        <Suspense fallback={<Loading />}>
+          <Panel group={group} setGroup={setGroup} setError={setError} reload={groupQuery.refetch} />
+        </Suspense>
       </div>
     </div>
   );
